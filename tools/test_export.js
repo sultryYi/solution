@@ -85,7 +85,7 @@ api.HEX.forEach(h => {
     if (/undefined|NaN|\[object/.test(txt)) problems.push('含 undefined/NaN');
     if (!txt.includes(h.fullName)) problems.push('缺本卦名');
     if (!txt.includes('## 四、纳甲装卦')) problems.push('缺装卦表');
-    if (!txt.includes('## 五、本次取断')) problems.push('缺取断');
+    if (!txt.includes('## 六、本次取断')) problems.push('缺取断');
     if (!txt.includes(h.guaCi)) problems.push('缺卦辞');
     if ((txt.match(/\n\| 第\d爻 \|/g) || []).length !== 6) problems.push('六爻表行数不对');
     if (/於/.test(txt)) problems.push('残留「於」');
@@ -152,7 +152,7 @@ console.log('== 对照带出 ==');
 vals['#self-1'] = '水在火上，火向上、水向下，交汇处才是事的关键。';
 vals['#self-2'] = '世爻是我，应爻是对方公司。';
 const t3 = castWith([{v:7},{v:8},{v:7},{v:8},{v:7},{v:8}]);
-chk('含对照小节', t3.includes('## 八、提问者已写的对照'));
+chk('含对照小节', t3.includes('## 九、提问者已写的对照'));
 chk('带出第一条', t3.includes('水在火上'));
 chk('带出第二条', t3.includes('世爻是我'));
 chk('空着的不占行', !t3.includes('我打算怎么做**：'));
