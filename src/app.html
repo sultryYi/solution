@@ -1326,6 +1326,7 @@ $$('.method').forEach(b => b.onclick = () => {
 });
 $$('.nav button').forEach(b => b.onclick = () => {
   if (b.dataset.go === 'hist') renderHist();
+  if (b.dataset.go === 'ask') refreshTimeDefault();
   go(b.dataset.go);
 });
 
@@ -1349,15 +1350,27 @@ function timeNote(ck){
   return a.length ? '（'+a.join('；')+'）' : '';
 }
 
+/* 起卦时间：默认跟着「此刻」走，但用户一改就锁定，不再覆盖他填的值。
+   页面开着几小时不动也不会拿着打开时的旧时刻去起卦。 */
+let tTouched = false;
+$('#in-t').oninput = () => { tTouched = true; };
+function refreshTimeDefault(force){
+  if (force || !tTouched) $('#in-t').value = bjInput(new Date());
+}
+
 $('#btn-start').onclick = () => {
   state.lines = [];
   state.slotsFilled = 0;
-  /* 起卦时刻：空则取此刻；填了就按东八区解释（+08:00），不用设备时区 */
-  const raw = ($('#in-t').value || '').trim();
+  /* 未改动则用此刻（并同步输入框）；改了就按东八区解释（+08:00），不用设备时区 */
   let at = new Date();
-  if (raw){
-    const d = new Date(raw.length === 16 ? raw + ':00+08:00' : raw + '+08:00');
-    if (!isNaN(d.getTime())) at = d;
+  if (tTouched){
+    const raw = ($('#in-t').value || '').trim();
+    if (raw){
+      const d = new Date(raw.length === 16 ? raw + ':00+08:00' : raw + '+08:00');
+      if (!isNaN(d.getTime())) at = d;
+    }
+  } else {
+    refreshTimeDefault(true);
   }
   state.day = at;
   state.ts = state.day.getTime();
@@ -1376,7 +1389,7 @@ $('#btn-start').onclick = () => {
   go('cast');
 };
 /* 打开页面就把「现在」填进去，让默认值看得见、改得动 */
-$('#in-t').value = bjInput(new Date());
+refreshTimeDefault(true);
 
 function buildSlots(){
   const posName = ['初','二','三','四','五','上'];
@@ -2059,7 +2072,9 @@ function loadRecord(id){
   state.slotsFilled = 6;
   $('#in-q').value = r.question;
   $('#in-b').value = r.baseline || '';
-  $('#in-t').value = bjInput(state.day);
+  /* 起卦时间框不跟着记录走：它是「下一次起卦」的时间，回看旧卦时若一起改掉，
+     下次起卦会拿旧卦的时刻去排盘。设校准项（经度/真太阳时/换日）照旧同步。 */
+  refreshTimeDefault(true);
   $('#in-lon').value = state.lon;
   $('#chk-solar').checked = state.solar;
   $('#chk-zi23').checked = state.zi23;
