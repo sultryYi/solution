@@ -19,10 +19,21 @@ PATCH = {
 }
 
 
+# 小象传人工裁定
+X_PATCH = {
+    # 坤上六：爻辞已作「龙战于野」，小象仍残留「战龙於野」，语序与用字一并归正
+    (2, 6): "龙战于野，其道穷也。",
+}
+
+
 # 全局用字统一（通行本用字）
 GLOBAL = [
+    # 通行本用「于」不用「於」
+    ("於", "于"),
     ("号啕", "号咷"),
     ("有他，", "有它，"),
+    # 丰卦彖传数据多衍一「人」：当作「而况于人乎？况于鬼神乎？」
+    ("人于人乎", "于人乎"),
 ]
 
 
@@ -48,6 +59,12 @@ def main():
                 if s != y[key]:
                     y[key] = s
                     n += 1
+        if h.get("yong"):
+            for key in ("ci", "xiang"):
+                s = apply_global(h["yong"][key])
+                if s != h["yong"][key]:
+                    h["yong"][key] = s
+                    n += 1
     print("全局用字统一：%d 处" % n)
     for (gid, field), text in PATCH.items():
         h = idx[gid]
@@ -59,6 +76,12 @@ def main():
             old = h["yao"][k]["ci"]
             h["yao"][k]["ci"] = text
         print("卦%02d %-6s %s  →  %s" % (gid, field, old, text))
+
+    for (gid, pos), text in X_PATCH.items():
+        h = idx[gid]
+        old = h["yao"][pos - 1]["xiang"]
+        h["yao"][pos - 1]["xiang"] = text
+        print("卦%02d 象%d %s  →  %s" % (gid, pos, old, text))
 
     with open(PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)

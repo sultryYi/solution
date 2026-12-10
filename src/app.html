@@ -292,6 +292,28 @@ table.yao tr.mv .bar i{background:var(--zhu)}
   padding:10px 14px;border-radius:8px;display:block;margin:10px 0;line-height:1.9;
 }
 .side-toggle{display:none}
+.side-x{
+  display:none;width:26px;height:26px;flex:none;border-radius:50%;
+  border:1px solid var(--line);color:var(--ink3);font-size:16px;line-height:1;
+  align-items:center;justify-content:center;transition:.16s;margin-left:10px;
+}
+.side-x:hover{color:var(--zhu);border-color:var(--zhu2);background:var(--zhu-bg)}
+.side-mask{display:none}
+
+/* 复制给 AI */
+.rqbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:-4px 0 26px}
+.copybtn{
+  padding:11px 18px;border-radius:9px;border:1px solid var(--ink);color:var(--ink);
+  font-size:13px;letter-spacing:.08em;transition:.16s;white-space:nowrap;font-family:var(--sans);
+}
+.copybtn:hover{background:var(--ink);color:var(--paper)}
+.copybtn.done{background:var(--zhu);border-color:var(--zhu);color:var(--paper)}
+.copytip{font-size:12px;color:var(--ink3);line-height:1.6}
+.copyfall{
+  width:100%;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:8px;
+  background:var(--card);color:var(--ink2);font-family:var(--mono);font-size:11.5px;
+  line-height:1.7;resize:vertical;
+}
 
 /* ========== 响应式 ========== */
 @media (max-width:1080px){
@@ -302,13 +324,20 @@ table.yao tr.mv .bar i{background:var(--zhu)}
     transform:translateY(100%);transition:transform .3s cubic-bezier(.3,.9,.3,1);
     box-shadow:0 -8px 40px rgba(35,32,26,.12);
   }
-  .side.open{transform:none}
+  .side.open{transform:none;z-index:60}
+  .side-mask{
+    display:block;position:fixed;inset:0;background:rgba(35,32,26,.26);
+    z-index:58;opacity:0;pointer-events:none;transition:opacity .3s;
+  }
+  .side-mask.on{opacity:1;pointer-events:auto}
+  .side-x{display:flex}
   .side-toggle{
-    display:flex;position:fixed;right:18px;bottom:18px;z-index:55;
+    display:flex;position:fixed;right:18px;bottom:18px;z-index:62;
     align-items:center;gap:7px;padding:11px 17px;border-radius:30px;
     background:var(--ink);color:var(--paper);font-size:13px;letter-spacing:.06em;
-    box-shadow:0 6px 24px rgba(35,32,26,.22);
+    box-shadow:0 6px 24px rgba(35,32,26,.22);transition:bottom .3s cubic-bezier(.3,.9,.3,1),background .16s;
   }
+  #side.open ~ .side-toggle{bottom:calc(72vh + 12px);background:var(--zhu)}
   .castgrid{grid-template-columns:1fr}
   .coins{position:static}
   .hexpair{grid-template-columns:1fr;gap:18px}
@@ -323,6 +352,9 @@ table.yao tr.mv .bar i{background:var(--zhu)}
   .verse{padding:20px}
   .verse .vt{font-size:19px}
   .hexpair .hcard .sym{font-size:48px}
+  .rqbar{flex-direction:column;align-items:stretch;gap:9px}
+  .copybtn{width:100%;padding:14px}
+  .copytip{text-align:center}
 }
 </style>
 </head>
@@ -428,9 +460,13 @@ table.yao tr.mv .bar i{background:var(--zhu)}
 
 <!-- ============ 知识面板 ============ -->
 <aside class="side" id="side">
-  <div class="side-h"><b>术语 · 知识</b><span id="side-sub">点击正文中的虚线词</span></div>
+  <div class="side-h">
+    <b>术语 · 知识</b><span id="side-sub">点击正文中的虚线词</span>
+    <button class="side-x" id="side-x" title="关闭（Esc）" aria-label="关闭知识面板">×</button>
+  </div>
   <div class="side-b" id="side-body"></div>
 </aside>
+<div class="side-mask" id="side-mask"></div>
 <button class="side-toggle" id="side-toggle">术语</button>
 </div>
 
@@ -845,6 +881,7 @@ function go(view){
   $('#v-'+view).classList.add('on');
   $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.go === view));
   window.scrollTo({top:0,behavior:'smooth'});
+  if ($('#side').classList.contains('open')) closeSide();
 }
 
 /* ---- 知识面板 ---- */
@@ -866,6 +903,17 @@ function renderKIndex(){
   $('#side-body').innerHTML = h;
   $('#side-body').scrollTop = 0;
 }
+function sideOpen(){ return $('#side').classList.contains('open'); }
+function openSide(){
+  $('#side').classList.add('open');
+  $('#side-mask').classList.add('on');
+  $('#side-toggle').textContent = '收起';
+}
+function closeSide(){
+  $('#side').classList.remove('open');
+  $('#side-mask').classList.remove('on');
+  $('#side-toggle').textContent = '术语';
+}
 function openKnow(k){
   const e = KNOW[k];
   if (!e) return;
@@ -875,14 +923,19 @@ function openKnow(k){
     '<div class="kdetail"><button class="kback">← 全部术语</button>'+
     '<h3>'+e.t+'</h3><div class="kbody">'+e.d+'</div></div>';
   $('#side-body').scrollTop = 0;
-  if (window.innerWidth <= 1080) $('#side').classList.add('open');
+  if (window.innerWidth <= 1080) openSide();
 }
 document.addEventListener('click', ev => {
   const it = ev.target.closest('[data-k]');
   if (it){ openKnow(it.dataset.k); return; }
   if (ev.target.closest('.kback')){ renderKIndex(); return; }
 });
-$('#side-toggle').onclick = () => $('#side').classList.toggle('open');
+$('#side-toggle').onclick = () => sideOpen() ? closeSide() : openSide();
+$('#side-x').onclick = closeSide;
+$('#side-mask').onclick = closeSide;
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && sideOpen()) closeSide();
+});
 
 /* =========================================================
    起卦流程
@@ -1009,6 +1062,179 @@ function hexBars(hex, lines, opts){
   return h + '</div>';
 }
 
+/* =========================================================
+   导出：把整卦摊平成文本，供外部 AI 解读
+   ========================================================= */
+const YAO_CN = ['初','二','三','四','五','上'];
+const SX = {7:'少阳', 8:'少阴', 9:'老阳（动）', 6:'老阴（动）'};
+
+function copyAllText(){
+  const C = state.current;
+  if (!C) return '';
+  const {primary, changed, mv, rule, cast, riGz, ts} = C;
+  const d = state.day;
+  const yingPos = cast.rows.findIndex(r => r.isYing) + 1;
+  const L = [];
+
+  L.push('# 六爻卦 · 原始占断数据');
+  L.push('');
+  L.push('> 客观卦象、装卦参数与经文原文。未做吉凶判断，也未预设用神——哪一爻对应所问之事，需提问者自行认领。');
+  L.push('');
+  L.push('## 一、所问');
+  L.push('');
+  L.push(state.question || '（未填）');
+  if (state.baseline){ L.push(''); L.push('**判断标准**：'+state.baseline); }
+
+  L.push('');
+  L.push('## 二、起卦信息');
+  L.push('');
+  L.push('- 时间：'+ts);
+  L.push('- 起卦法：'+(state.method === 'coin' ? '三钱法（三枚铜钱六掷）' : '大衍揲蓍法（十八变）'));
+  L.push('- 年：'+yearGZ(d)+'年');
+  L.push('- 月建：'+cast.yue+'（'+ZHI_WX[cast.yue]+'）');
+  L.push('- 日辰：'+riGz+'（'+ZHI_WX[riGz[1]]+'）');
+  L.push('- 旬空：'+cast.kong.join(''));
+  L.push('- 卦宫：'+cast.gong.gong+'宫（'+cast.gong.wx+'）');
+  L.push('- 世爻：第'+cast.gong.shi+'爻　应爻：第'+yingPos+'爻');
+
+  L.push('');
+  L.push('## 三、卦象');
+  L.push('');
+  L.push('- 本卦：'+primary.fullName+'（'+primary.lower+'下 '+primary.upper+'上，第'+primary.id+'卦）');
+  if (mv.length){
+    L.push('- 变卦：'+changed.fullName+'（'+changed.lower+'下 '+changed.upper+'上，第'+changed.id+'卦）');
+  } else {
+    L.push('- 变卦：无（六爻皆静，局面停在本卦）');
+  }
+  L.push('- 动爻：'+(mv.length
+    ? mv.map(p => YAO_CN[p-1]+'爻（第'+p+'爻）').join('、')+'，共 '+mv.length+' 爻动'
+    : '无，六爻皆静'));
+  L.push('- 六爻自下而上：'+state.lines.map((l,i) => YAO_CN[i]+'·'+SX[l.v]).join('｜'));
+  L.push('- 互卦：'+HEX[primary.hu-1].fullName+'　错卦：'+HEX[primary.cuo-1].fullName+'　综卦：'+HEX[primary.zong-1].fullName);
+
+  L.push('');
+  L.push('## 四、纳甲装卦（六爻表）');
+  L.push('');
+  L.push('| 爻位 | 六神 | 六亲 | 纳甲 | 五行 | 世应 | 阴阳 | 动爻化出 | 月建 | 日辰 |');
+  L.push('|---|---|---|---|---|---|---|---|---|---|');
+  for (let p=6;p>=1;p--){
+    const r = cast.rows[p-1];
+    const sy = [r.isShi?'世':'', r.isYing?'应':'', r.kong?'旬空':''].filter(Boolean).join(' ') || '—';
+    const bian = r.moving
+      ? '→'+r.bian.gan+r.bian.zhi+' '+r.bian.wx+'（'+r.bian.lq+'，'+r.bian.note+'）'
+      : '—';
+    const lq = r.lq + (r.fu ? '（伏神 '+r.fu.lq+' '+r.fu.gan+r.fu.zhi+'）' : '');
+    L.push('| 第'+p+'爻 | '+r.liushen+' | '+lq+' | '+r.gan+r.zhi+' | '+r.wx+' | '+sy+
+      ' | '+SX[r.v]+' | '+bian+
+      ' | '+relation(r.wx, ZHI_WX[cast.yue])+
+      ' | '+relation(r.wx, ZHI_WX[riGz[1]])+' |');
+  }
+
+  L.push('');
+  L.push('## 五、本次取断（按朱熹《易学启蒙·考变占》）');
+  L.push('');
+  L.push('- 规则：'+rule.rule);
+  L.push('- 依据：'+rule.why);
+  L.push('');
+  rule.read.forEach(r => {
+    const hx = r.hex === 'pri' ? primary : changed;
+    let txt = '', note = '', pos = '';
+    if (r.type === 'guaCi'){ txt = hx.guaCi; note = hx.xiang; pos = '卦辞'; }
+    else if (r.type === 'yao'){ txt = hx.yao[r.p-1].ci; note = hx.yao[r.p-1].xiang; pos = hx.yao[r.p-1].pos; }
+    else { txt = hx.yong.ci; note = hx.yong.xiang; pos = hx.yong.pos; }
+    L.push('### '+hx.fullName+' · '+pos+(r.main ? '（本次取断）' : '（并读）'));
+    L.push('');
+    L.push('> '+txt);
+    if (note){ L.push('>'); L.push('> '+(r.type === 'guaCi' ? '大象传' : '小象传')+'：'+note); }
+    L.push('');
+  });
+
+  const fullOf = hx => {
+    const o = ['**卦辞**：'+hx.guaCi, '', '**彖传**：'+(hx.tuan || '—'), '', '**大象传**：'+(hx.xiang || '—'), ''];
+    hx.yao.forEach(y => {
+      o.push('- **'+y.pos+'**：'+y.ci);
+      if (y.xiang) o.push('  - 象曰：'+y.xiang);
+    });
+    if (hx.yong){
+      o.push('');
+      o.push('**'+hx.yong.pos+'**：'+hx.yong.ci);
+      if (hx.yong.xiang) o.push('  象曰：'+hx.yong.xiang);
+    }
+    o.push('');
+    return o;
+  };
+
+  L.push('## 六、本卦全经：'+primary.fullName);
+  L.push('');
+  L.push(...fullOf(primary));
+  if (changed.id !== primary.id){
+    L.push('## 七、变卦全经：'+changed.fullName);
+    L.push('');
+    L.push(...fullOf(changed));
+  }
+
+  const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  const self = [['这条经文，字面在说什么', val('self-1')],
+                ['对应到我这件事', val('self-2')],
+                ['我打算怎么做', val('self-3')]];
+  if (self.some(([, v]) => v)){
+    L.push('');
+    L.push('## 八、提问者已写的对照');
+    L.push('');
+    self.forEach(([k, v]) => { if (v){ L.push('**'+k+'**：'+v); L.push(''); } });
+  }
+
+  L.push('---');
+  L.push('');
+  L.push('*月建以节气为界（非农历月初一）；变爻六亲仍以本卦卦宫论。*');
+
+  return L.join('\n');
+}
+
+function copyFail(btn, tip, text){
+  if (document.getElementById('copy-fallback')) return;
+  const box = document.createElement('textarea');
+  box.id = 'copy-fallback';
+  box.className = 'copyfall';
+  box.rows = 14;
+  box.value = text;
+  btn.parentNode.appendChild(box);
+  box.focus();
+  box.select();
+  tip.textContent = '剪贴板不可用，已展开全文，请按 Ctrl/⌘ + C 复制';
+}
+
+function doCopy(){
+  const text = copyAllText();
+  const btn = $('#btn-copy'), tip = $('#copytip');
+  if (!text) return;
+  const done = () => {
+    btn.classList.add('done');
+    btn.textContent = '已 复 制 · ' + text.length + ' 字';
+    tip.textContent = '直接粘贴给 AI 即可';
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, () => {
+      const ok = legacyCopy(text);
+      ok ? done() : copyFail(btn, tip, text);
+    });
+  } else {
+    legacyCopy(text) ? done() : copyFail(btn, tip, text);
+  }
+}
+
+function legacyCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:-9999px;left:0;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch(e){ ok = false; }
+  ta.remove();
+  return ok;
+}
+
 function showResult(){
   const {primary, changed, bin, bin2} = hex2(state.lines);
   const mv = state.lines.map((l,i)=>i+1).filter(p => {
@@ -1034,6 +1260,10 @@ function showResult(){
     '<span>'+yearGZ(d)+'年</span>'+
     '<span>'+t('gong','八宫')+' '+cast.gong.gong+'宫 '+cast.gong.wx+'</span>'+
     '</div></div>';
+
+  h += '<div class="rqbar">'+
+    '<button class="copybtn" id="btn-copy">复 制 全 部 · 给 AI 解读</button>'+
+    '<span class="copytip" id="copytip">含卦象、装卦、经文原文与取断依据</span></div>';
 
   /* ---- 一、卦象 ---- */
   h += '<div class="sec"><div class="sec-h"><em>一</em><h2>卦象</h2><i>象</i></div>';
@@ -1124,6 +1354,7 @@ function showResult(){
   go('result');
 
   $('#btn-save').onclick = () => saveRecord(primary, changed, mv, rule, cast, riGz, ts);
+  $('#btn-copy').onclick = doCopy;
   state.current = {primary, changed, mv, rule, cast, riGz, ts, bin, bin2};
 }
 
