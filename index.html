@@ -590,9 +590,13 @@ function xunKong(gz){
 /* =========================================================
    随机
    ========================================================= */
-function randInt(n){                       // [0, n)
+/* 区间随机数。用 crypto 真随机源，不播种、不缓存。
+   取模会把 2^32 不能整除的尾巴算进来（n=47 时就有一点点偏），
+   所以先用拒绝采样把不可整除的尾段丢掉，保证严格等概率。 */
+function randInt(n){
+  const limit = Math.floor(4294967296 / n) * n;
   const b = new Uint32Array(1);
-  crypto.getRandomValues(b);
+  do { crypto.getRandomValues(b); } while (b[0] >= limit);
   return b[0] % n;
 }
 /* 三钱：背=3 字=2，三背老阳9、二背少阴8、一背少阳7、三字老阴6 */
@@ -602,14 +606,17 @@ function tossCoins(){
   const v = [6,7,8,9][backs];              // 0背→6, 1背→7, 2背→8, 3背→9
   return {coins, backs, v};
 }
-/* 大衍：一变 = 分二、挂一、揲四、归奇 */
-function yarrowStep(n){                    // n 为当前策数，返回这一变的挂扐与余策
+/* 大衍：一变 = 分二、挂一、揲四、归奇。
+   left / right 是「挂一之后」真正参与揲四的两堆，所以 left+right = n-1，
+   这样页面上 挂扐 = 1 + 左余 + 右余、余策 = n - 挂扐 都能当场对着算。 */
+function yarrowStep(n){
   const a = 1 + randInt(Math.max(1, n-2));
-  const left = a, right = n - a - 1;
+  const left = a;
+  const right = n - a - 1;
   const lr = left % 4 || 4;
   const rr = right % 4 || 4;
   const gui = 1 + lr + rr;
-  return {n, left, right:right+1, lr, rr, gui, rest:n-gui};
+  return {n, left, right, lr, rr, gui, rest:n-gui};
 }
 /* 大衍：三变成一爻 */
 function tossYarrow(){
@@ -888,7 +895,23 @@ const KNOW = {
     '<p style="font-family:var(--mono);font-size:12.5px;line-height:1.95;padding-left:18px">'+
     '第一变　49 → 44 或 40<br>第二变　→ 40 / 36 / 32<br>第三变　→ 36 / 32 / 28 / 24</p>'+
     '<p>最后把余策除以四，得 6、7、8、9 之一，一爻就定了。三变一爻，六爻十八变，所以叫「十八变」。</p>'+
-    '<p>起卦时圆盘上依次打出的三个数字，就是这三变的挂扐策数。</p>'},
+    '<p>起卦时圆盘上依次打出的三个数字，就是这三变的挂扐策数。</p>'+
+    '<p>圆盘下方写着「分二 24 / 24　揲余 4 / 4　余 40」，可以当场对着算：两堆之和是当前策数<strong>减一</strong>（那根已经挂出去了），挂扐 = 1 + 左余 + 右余 = 9，余策 = 49 − 9 = 40。</p>'},
+  'suiji':{t:'随机性怎么保证',g:'总则',d:
+    '<p>随机数来自浏览器的 <strong>crypto.getRandomValues</strong>——密码学级随机源，不播种、不缓存、不做平滑，每摇一次都重新取。全站没有一处用 Math.random。</p>'+
+    '<p>取区间用拒绝采样：生成 32 位随机数后，落在那段「除不尽、会引入偏差」的尾部就丢掉重来。这样每个取值严格等概率，没有取模偏置。</p>'+
+    '<p>40 万次实测的卡方检验（p 大于 0.05 即与理论分布无显著差异）：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2">'+
+    '<li>底层取值：各区间均通过均匀性检验</li>'+
+    '<li>三钱法四象：与 1/8、3/8、3/8、1/8 吻合，p 远大于 0.05</li>'+
+    '<li>六爻之间无位置偏差：各爻与总体的偏离都在抽样噪声内</li></ul>'+
+    '<p>具体 p 值每次跑都会浮动，那本身就是抽样的抖动——所以这里不写死一个数。</p>'+
+    '<p><strong>那为什么总觉得老出一样的？</strong>这不是 bug，是四象本来就不等概率：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2">'+
+    '<li>相邻两爻相同的概率，三钱法 31%、大衍法 33%——三次里就有一次连着一样</li>'+
+    '<li>大衍圆盘上那三个数字只有 8 种组合，「5 · 4 · 4」一种就占 21%，起六爻至少碰上一次的概率 76%</li>'+
+    '<li>任意两卦六爻完全相同约 1/750，但起 30 卦至少撞一次的概率有 44%（生日问题）</li></ul>'+
+    '<p>所以「感觉重复」是真的，「随机坏了」不是。想直观看出每一变都不一样，看圆盘下方的<strong>分二</strong>——左右两堆的分配每次都在变，挂扐却只有那么几个数，重复感是从后者来的。</p>'},
 };
 Object.keys(TRI).forEach(k => {
   KNOW['tri-'+k] = {t:k+'卦 · '+TRI[k].s, g:'八卦象义', d:'<p>'+TRI[k].d+'</p>'};
@@ -984,8 +1007,8 @@ function renderStage(){
   ).join('');
   $('#coinres').innerHTML = '';
   $('#stagetip').innerHTML = y
-    ? '三变成一爻，六爻共十八变　<span class="term" data-k="gualuo">挂扐</span>是什么'
-    : '摇六次成一卦　背＝三、字＝二　<span class="term" data-k="shi-jian">两法差别</span>';
+    ? '三变成一爻，六爻共十八变　<span class="term" data-k="gualuo">挂扐</span>　<span class="term" data-k="suiji">随机性</span>'
+    : '摇六次成一卦　背＝三、字＝二　<span class="term" data-k="shi-jian">两法差别</span>　<span class="term" data-k="suiji">随机性</span>';
 }
 
 $('#in-q').oninput = e => {
@@ -1092,9 +1115,12 @@ async function onCast(){
       c.classList.add('revealed');
       c.parentNode.classList.add('on');
       c.textContent = s.gui;
+      /* 挂扐只有 5/9 和 4/8 几种，光看它三爻画面会很像；
+         把这一变的分二（左右两堆）和揲四余数一并打出，每一变都看得见不同。 */
       $('#coinres').innerHTML =
         '<div class="num">'+['一','二','三'][k]+'变 · 挂扐 '+s.gui+' 策</div>'+
-        '<div class="n2">'+(k<2 ? '余策 '+n+'，再分' : '余策 '+n+' ÷ 4 = '+(n/4))+'</div>';
+        '<div class="n2">分二 '+s.left+' / '+s.right+'　揲余 '+s.lr+' / '+s.rr+
+        '　余 '+n+'</div>';
       await sleep(360);
     }
     res = {v:n/4, steps};

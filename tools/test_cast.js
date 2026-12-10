@@ -231,6 +231,51 @@ yes('切回三钱无蓍草样式', !row.className.includes('yarrow'), row.classN
   const c = api.buildCast(api.HEX[0], api.state.lines, new Date(2026, 11, 10, 15, 20));
   yes('整卦可装卦', !!c.gong && c.rows.length === 6, c.gong);
 
+  /* ============ 5b. 逐变打出的数字必须当场算得对 ============ */
+  console.log('\n== 逐变数字自洽 ==');
+  {
+    api.state.method = 'yarrow';
+    api.state.lines = []; api.state.slotsFilled = 0;
+    api.renderStage();
+    coinlog.length = 0;
+    await api.onCast();
+    const raw = coinlog.join('');
+    const st = api.state.lines[0].steps;
+    const pat = /([一二三])变 · 挂扐 (\d+) 策<\/div><div class="n2">分二 (\d+) \/ (\d+)　揲余 (\d+) \/ (\d+)　余 (\d+)/g;
+    const got = [...raw.matchAll(pat)].map(m => ({
+      k: '一二三'.indexOf(m[1]), gui: +m[2], left: +m[3], right: +m[4],
+      lr: +m[5], rr: +m[6], rest: +m[7]
+    }));
+    eq('三变都带完整算式', got.length, 3);
+    let bad = [];
+    got.forEach(g => {
+      const step = st[g.k];
+      if (g.left + g.right !== step.n - 1) bad.push('两堆之和应为 ' + (step.n - 1) + '，显示 ' + (g.left + g.right));
+      if (g.lr !== (g.left % 4 || 4)) bad.push('左余与左堆不符');
+      if (g.rr !== (g.right % 4 || 4)) bad.push('右余与右堆不符');
+      if (g.gui !== 1 + g.lr + g.rr) bad.push('挂扐不等于 1+左余+右余');
+      if (g.rest !== step.n - g.gui) bad.push('余策不等于策数减挂扐');
+      if (g.gui !== step.gui) bad.push('圆盘数字与算式不符');
+    });
+    eq('算式自洽', bad, []);
+    yes('三个圆盘数字与三变算式一致',
+      got.every(g => String(g.gui) === String(st[g.k].gui)), got.map(g => g.gui));
+  }
+
+  /* ============ 5c. 画面变化度：分二比挂扐丰富得多 ============ */
+  console.log('\n== 画面变化度 ==');
+  {
+    const pairs = new Set(), guis = new Set();
+    for (let i = 0; i < 200; i++) {
+      const st = api.yarrowStep(49);
+      pairs.add(st.left + '/' + st.right);
+      guis.add(st.gui);
+    }
+    yes('首变的分二有几十种', pairs.size > 40, pairs.size);
+    yes('首变的挂扐只有两种', guis.size === 2, [...guis]);
+    console.log('    200 次首变：分二出现 ' + pairs.size + ' 种，挂扐只有 ' + [...guis].sort().join('、') + ' 两种');
+  }
+
   /* ============ 6. 分布不变量（三元验证不回归） ============ */
   console.log('\n== 揲蓍不变量 ==');
   let bad = [], dist = { 6: 0, 7: 0, 8: 0, 9: 0 };
