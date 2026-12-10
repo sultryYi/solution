@@ -2,7 +2,9 @@
 
 有事要决时起一卦，**只给原始的卦与装卦结果，不给吉凶断语**。哪一爻对应你的事，由你自己判断。
 
-打开 `index.html` 即可使用。单文件、无后端、无需联网，数据存在浏览器 localStorage。
+**在线使用**：<https://sultryyi.github.io/solution/>
+
+也可以下载仓库后直接打开 `index.html`。单文件、无后端、无需联网，数据存在浏览器 localStorage。
 
 ---
 
