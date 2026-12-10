@@ -133,25 +133,35 @@ details.know[open] summary{margin-bottom:10px;color:var(--ink)}
 .slot.moving .lbl{color:var(--zhu)}
 
 .coins{position:sticky;top:90px}
-.coinrow{display:flex;gap:14px;justify-content:center;height:76px;align-items:center}
+.coinrow{display:flex;gap:14px;justify-content:center;align-items:flex-start;min-height:96px;padding-top:6px}
+.coinunit{display:flex;flex-direction:column;align-items:center;gap:9px}
+.coinunit .cap{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:.12em;height:13px;line-height:13px}
+.coinunit.on .cap{color:var(--zhu)}
 .coin{
   width:62px;height:62px;border-radius:50%;background:var(--gold-bg);
   border:1.5px solid var(--gold);position:relative;display:flex;align-items:center;justify-content:center;
   font-family:var(--serif);font-size:21px;color:var(--gold);
-  transition:transform .18s;
+  transition:transform .18s,background .2s,border-color .2s,color .2s;
 }
 .coin::after{
   content:"";position:absolute;width:15px;height:15px;border:1.5px solid var(--gold);
   border-radius:2px;opacity:.55;
 }
+/* 蓍草不是铜钱：大衍法去掉方孔，改成内圈蓍策 */
+.coinrow.yarrow .coin::after{
+  width:44px;height:44px;border-radius:50%;border-style:dashed;opacity:.3;
+}
 .coin.spin{animation:spin .42s linear infinite}
 @keyframes spin{to{transform:rotateY(360deg)}}
 .coin.back{background:var(--gold);color:#FFFCF6;border-color:var(--ink)}
 .coin.back::after{border-color:#FFFCF6}
-.coin.back{ }
+.coin.revealed{background:var(--card);color:var(--ink);border-color:var(--ink)}
+.coinrow.yarrow .coin.revealed::after{border-color:var(--ink);opacity:.28}
 .coinres{margin-top:16px;text-align:center;min-height:52px}
 .coinres .num{font-family:var(--serif);font-size:15px;letter-spacing:.08em}
 .coinres .n2{font-size:12px;color:var(--ink3);margin-top:3px}
+.coinres .n2 b{font-weight:400;color:var(--zhu)}
+.stagetip{margin-top:10px;text-align:center;font-size:11.5px;color:var(--ink3);line-height:1.85}
 .castact{margin-top:22px}
 
 /* ========== 结果 ========== */
@@ -433,10 +443,9 @@ table.yao tr.mv .bar i{background:var(--zhu)}
         </div>
       </div>
       <div class="coins">
-        <div class="coinrow" id="coinrow">
-          <div class="coin">乾</div><div class="coin">乾</div><div class="coin">乾</div>
-        </div>
+        <div class="coinrow" id="coinrow"></div>
         <div class="coinres" id="coinres"></div>
+        <div class="stagetip" id="stagetip"></div>
       </div>
     </div>
   </div>
@@ -593,17 +602,22 @@ function tossCoins(){
   const v = [6,7,8,9][backs];              // 0背→6, 1背→7, 2背→8, 3背→9
   return {coins, backs, v};
 }
+/* 大衍：一变 = 分二、挂一、揲四、归奇 */
+function yarrowStep(n){                    // n 为当前策数，返回这一变的挂扐与余策
+  const a = 1 + randInt(Math.max(1, n-2));
+  const left = a, right = n - a - 1;
+  const lr = left % 4 || 4;
+  const rr = right % 4 || 4;
+  const gui = 1 + lr + rr;
+  return {n, left, right:right+1, lr, rr, gui, rest:n-gui};
+}
 /* 大衍：三变成一爻 */
 function tossYarrow(){
   let n = 49, steps = [];
   for (let b=0;b<3;b++){
-    const a = 1 + randInt(Math.max(1, n-2));
-    const left = a, right = n - a - 1;
-    const lr = left % 4 || 4;
-    const rr = right % 4 || 4;
-    const gui = 1 + lr + rr;
-    steps.push({n, left, right:right+1, lr, rr, gui});
-    n = n - gui;
+    const s = yarrowStep(n);
+    steps.push(s);
+    n = s.rest;
   }
   return {v: n/4, steps};
 }
@@ -863,6 +877,18 @@ const KNOW = {
     '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>大衍揲蓍</strong>：老阳 3/16、少阴 7/16、少阳 5/16、老阴 1/16</li><li><strong>三钱法</strong>：老阳 1/8、少阴 3/8、少阳 3/8、老阴 1/8</li></ul>'+
     '<p>三钱法里「某一爻会变」恰好是 1/4。大衍法在理想对称模型下也是 1/4——但真实的「随手分蓍」是离散均匀分布，残数类不可能正好对称，所以实际模拟出的老阳略偏高（约 21%）、老阴略偏低（约 5%），变爻率约 26%。这不是错误，是揲蓍法本身的物理性质。</p>'+
     '<p>两者的实质差别在于：大衍法里老阳是老阴的三倍（合「阳主动、阴主静」），三钱法两者对称。朱熹早就注意到这点，《朱子语类》说「今人以三钱当揲蓍，不能极其变」。</p>'},
+  'gualuo':{t:'挂扐：每一变减掉多少策',g:'总则',d:
+    '<p>大衍揲蓍的「一变」分四步：</p>'+
+    '<ol style="margin:10px 0 10px 18px;line-height:2">'+
+    '<li><strong>分二</strong>　把当前策数随手分成左右两堆</li>'+
+    '<li><strong>挂一</strong>　从右堆取一根夹在指间，算作 1 策</li>'+
+    '<li><strong>揲四</strong>　左右两堆各自四根一组往下数，余数不足四的按四算，各得 1–4</li>'+
+    '<li><strong>归奇</strong>　挂的那一根加上两边余数，合起来就是「挂扐」</li></ol>'+
+    '<p>所以挂扐只可能是两个值：第一变是 <strong>5 或 9</strong>，后两变是 <strong>4 或 8</strong>。每变减掉这么多策：</p>'+
+    '<p style="font-family:var(--mono);font-size:12.5px;line-height:1.95;padding-left:18px">'+
+    '第一变　49 → 44 或 40<br>第二变　→ 40 / 36 / 32<br>第三变　→ 36 / 32 / 28 / 24</p>'+
+    '<p>最后把余策除以四，得 6、7、8、9 之一，一爻就定了。三变一爻，六爻十八变，所以叫「十八变」。</p>'+
+    '<p>起卦时圆盘上依次打出的三个数字，就是这三变的挂扐策数。</p>'},
 };
 Object.keys(TRI).forEach(k => {
   KNOW['tri-'+k] = {t:k+'卦 · '+TRI[k].s, g:'八卦象义', d:'<p>'+TRI[k].d+'</p>'};
@@ -945,14 +971,41 @@ let state = {
   lines:[], slotsFilled:0, day:null, ts:null
 };
 
+/* 起卦台：按当前起卦法渲染待摇状态。
+   三钱法摆三枚铜钱；大衍法摆三个「变」——十八变是三变一爻，逐变揭示挂扐策数。
+   换法时必须重画，否则会留着上一次的铜钱面向。 */
+function renderStage(){
+  const row = $('#coinrow');
+  const y = state.method === 'yarrow';
+  row.className = 'coinrow' + (y ? ' yarrow' : '');
+  const caps = y ? ['一变','二变','三变'] : ['','',''];
+  row.innerHTML = caps.map(c =>
+    '<div class="coinunit"><div class="coin"></div><div class="cap">'+(c||'')+'</div></div>'
+  ).join('');
+  $('#coinres').innerHTML = '';
+  $('#stagetip').innerHTML = y
+    ? '三变成一爻，六爻共十八变　<span class="term" data-k="gualuo">挂扐</span>是什么'
+    : '摇六次成一卦　背＝三、字＝二　<span class="term" data-k="shi-jian">两法差别</span>';
+}
+
 $('#in-q').oninput = e => {
   state.question = e.target.value.trim();
   $('#btn-start').disabled = !state.question;
 };
 $$('.method').forEach(b => b.onclick = () => {
+  if (b.classList.contains('on')) return;
   $$('.method').forEach(x => x.classList.remove('on'));
   b.classList.add('on');
   state.method = b.dataset.m;
+  /* 两种起卦法不能混用于一卦：换法即作废已起的爻，起卦台回到该法该有的样子 */
+  state.lines = [];
+  state.slotsFilled = 0;
+  buildSlots();
+  renderStage();
+  const btn = $('#btn-cast');
+  btn.onclick = onCast;
+  btn.disabled = false;
+  btn.textContent = state.method === 'coin' ? '摇 第 一 爻' : '演 第 一 爻';
 });
 $$('.nav button').forEach(b => b.onclick = () => {
   if (b.dataset.go === 'hist') renderHist();
@@ -967,7 +1020,7 @@ $('#btn-start').onclick = () => {
   state.baseline = $('#in-b').value.trim();
   $('#cast-q').textContent = state.question;
   buildSlots();
-  $('#coinres').innerHTML = '';
+  renderStage();
   const b = $('#btn-cast');
   b.onclick = onCast;
   b.disabled = false;
@@ -987,37 +1040,70 @@ function buildSlots(){
   $('#slots').innerHTML = h;
 }
 
+const NUM_CN = ['一','二','三','四','五','六'];
+const SI_XIANG = {6:'老阴',7:'少阳',8:'少阴',9:'老阳'};
+
 async function onCast(){
   if (state.slotsFilled >= 6) return;
   const btn = $('#btn-cast');
   btn.disabled = true;
 
   let res;
+  const cells = $$('#coinrow .coin');
   if (state.method === 'coin'){
-    $$('.coin').forEach(c => c.classList.add('spin'));
+    cells.forEach(c => {
+      c.classList.remove('back','revealed');
+      c.classList.add('spin');
+      c.textContent = '';
+    });
     await sleep(620);
     res = tossCoins();
-    $$('.coin').forEach((c,i) => {
+    cells.forEach((c,i) => {
       c.classList.remove('spin');
       const back = res.coins[i] === 'back';
       c.classList.toggle('back', back);
       c.textContent = back ? '背' : '字';
     });
     await sleep(240);
-    const names = {6:'老阴',7:'少阳',8:'少阴',9:'老阳'};
     $('#coinres').innerHTML =
       '<div class="num">'+res.backs+' 背 '+(3-res.backs)+' 字 · '+res.v+'</div>'+
-      '<div class="n2">'+names[res.v]+(res.v===6||res.v===9?' · 动爻':' · 静爻')+'</div>';
+      '<div class="n2">'+SI_XIANG[res.v]+(res.v===6||res.v===9?' · <b>动爻</b>':' · 静爻')+
+      '　第 '+(state.slotsFilled+1)+'/6 爻</div>';
     state.lines.push({v:res.v, coins:res.coins});
   } else {
-    $$('.coin').forEach(c => c.classList.add('spin'));
-    await sleep(700);
-    res = tossYarrow();
-    $$('.coin').forEach(c => c.classList.remove('spin'));
+    /* 大衍十八变：三变成一爻。每一变当场分二挂一揲四归奇，
+       圆盘上随即给出这一变的挂扐策数，避免「摇完什么也没变」。 */
+    cells.forEach(c => {
+      c.classList.remove('revealed');
+      c.textContent = '';
+      c.parentNode.classList.remove('on');
+    });
+    let n = 49, steps = [];
+    for (let k=0;k<3;k++){
+      const c = cells[k];
+      c.classList.add('spin');
+      $('#coinres').innerHTML =
+        '<div class="n2">第 '+(k+1)+' 变　揲蓍中…</div>';
+      await sleep(320);
+      const s = yarrowStep(n);
+      n = s.rest;
+      steps.push(s);
+      c.classList.remove('spin');
+      c.classList.add('revealed');
+      c.parentNode.classList.add('on');
+      c.textContent = s.gui;
+      $('#coinres').innerHTML =
+        '<div class="num">'+['一','二','三'][k]+'变 · 挂扐 '+s.gui+' 策</div>'+
+        '<div class="n2">'+(k<2 ? '余策 '+n+'，再分' : '余策 '+n+' ÷ 4 = '+(n/4))+'</div>';
+      await sleep(360);
+    }
+    res = {v:n/4, steps};
     const v = res.v;
+    const done = state.slotsFilled*3 + 3;
     $('#coinres').innerHTML =
-      '<div class="num">三变：'+res.steps.map(s => s.gui).join(' · ')+'</div>'+
-      '<div class="n2">余策 '+(v*4)+' ÷ 4 = '+v+' · '+(v===6?'老阴':v===7?'少阳':v===8?'少阴':'老阳')+(v===6||v===9?' · 动爻':' · 静爻')+'</div>';
+      '<div class="num">三变：'+steps.map(s=>s.gui).join(' · ')+' · 余策 '+(v*4)+' ÷ 4 = '+v+'</div>'+
+      '<div class="n2">'+SI_XIANG[v]+(v===6||v===9?' · <b>动爻</b>':' · 静爻')+
+      '　共 '+(steps.reduce((a,s)=>a+s.gui,0))+' 挂　第 '+done+'/18 变</div>';
     state.lines.push({v:res.v, steps:res.steps});
   }
 
@@ -1036,7 +1122,7 @@ async function onCast(){
   btn.disabled = false;
   if (state.slotsFilled < 6){
     btn.textContent = (state.method==='coin'?'摇 第 ':'演 第 ') +
-      ['一','二','三','四','五','六'][state.slotsFilled] + ' 爻';
+      NUM_CN[state.slotsFilled] + ' 爻';
   } else {
     btn.textContent = '看 卦 象';
     btn.onclick = () => showResult();
@@ -1473,6 +1559,9 @@ function loadRecord(id){
   $('#in-q').value = r.question;
   $('#in-b').value = r.baseline || '';
   $('#btn-start').disabled = false;
+  /* 记录里的起卦法要同步到按钮高亮与起卦台，否则下次起卦会沿用上一次的界面 */
+  $$('.method').forEach(b => b.classList.toggle('on', b.dataset.m === state.method));
+  renderStage();
   showResult();
   if (r.self){
     setTimeout(() => {
@@ -1487,6 +1576,7 @@ function loadRecord(id){
    启动
    ========================================================= */
 renderKIndex();
+renderStage();
 if (!localStorage.getItem(KEY)) store([]);
 </script>
 </body>
