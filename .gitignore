@@ -1,0 +1,9 @@
+# Agent 工作目录（本地记忆/会话状态，不入库）
+.workbuddy/
+# 构建与预览临时产物
+.preview/
+__pycache__/
+*.pyc
+.DS_Store
+*.bundle
+.Trash-*/

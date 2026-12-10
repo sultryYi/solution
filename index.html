@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>占 · 六爻纳甲</title>
+<style>
+:root{
+  --paper:#F7F3EA; --card:#FFFCF6; --card2:#FBF7EE;
+  --ink:#23201A; --ink2:#5C5648; --ink3:#958D7D;
+  --line:#E3DAC8; --line2:#EFE8D9;
+  --zhu:#A6392B; --zhu2:#C4614F; --zhu-bg:#F6E7E2;
+  --jade:#3E6B5A; --jade-bg:#E6EDE9;
+  --gold:#A98545; --gold-bg:#F5EEDD;
+  --serif:"Source Han Serif SC","Noto Serif CJK SC","Songti SC","STSong","SimSun",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--paper); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;font-size:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,textarea{font-family:inherit;font-size:inherit;color:inherit}
+::selection{background:var(--zhu-bg)}
+
+/* ========== 布局 ========== */
+.shell{display:grid;grid-template-columns:minmax(0,1fr) 348px;min-height:100vh}
+.main{min-width:0;padding:0 0 140px}
+.wrap{max-width:820px;margin:0 auto;padding:0 28px}
+
+/* ========== 顶栏 ========== */
+.top{position:sticky;top:0;z-index:30;background:rgba(247,243,234,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
+.brand{display:flex;align-items:baseline;gap:12px}
+.brand b{font-family:var(--serif);font-size:23px;font-weight:400;letter-spacing:.18em;color:var(--zhu)}
+.brand span{font-size:11.5px;color:var(--ink3);letter-spacing:.06em}
+.nav{display:flex;gap:2px}
+.nav button{padding:7px 14px;border-radius:7px;font-size:13.5px;color:var(--ink2);transition:.16s}
+.nav button:hover{background:var(--line2)}
+.nav button.on{background:var(--ink);color:var(--paper)}
+
+/* ========== 通用 ========== */
+.view{display:none;animation:fade .34s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h1{font-family:var(--serif);font-size:27px;font-weight:400;letter-spacing:.05em;line-height:1.5}
+h2{font-family:var(--serif);font-size:19px;font-weight:400;letter-spacing:.05em}
+.lead{color:var(--ink2);font-size:14px;margin-top:10px}
+.hint{font-size:12.5px;color:var(--ink3);line-height:1.7}
+.sec{margin-top:52px}
+.sec-h{display:flex;align-items:baseline;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.sec-h em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--zhu);letter-spacing:.1em}
+.sec-h h2{flex:1}
+.sec-h i{font-style:normal;font-size:12px;color:var(--ink3)}
+
+/* ========== 术语 ========== */
+.term{
+  border-bottom:1px dashed var(--zhu2); color:inherit; cursor:help;
+  padding-bottom:1px; transition:.15s;
+}
+.term:hover{color:var(--zhu);border-bottom-color:var(--zhu)}
+
+/* ========== 起卦表单 ========== */
+.askbox{margin-top:34px}
+.field{margin-bottom:26px}
+.field label{display:block;font-size:12.5px;color:var(--ink2);letter-spacing:.08em;margin-bottom:9px}
+.field label .req{color:var(--zhu);margin-left:3px}
+.field textarea{
+  width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:14px 16px;font-size:15px;line-height:1.8;resize:vertical;outline:none;transition:.18s;
+}
+.field textarea:focus{border-color:var(--zhu2);box-shadow:0 0 0 3px var(--zhu-bg)}
+.field textarea::placeholder{color:var(--ink3)}
+.methods{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.method{
+  border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--card);
+  text-align:left;transition:.18s;
+}
+.method:hover{border-color:var(--zhu2)}
+.method.on{border-color:var(--zhu);background:var(--zhu-bg)}
+.method b{display:block;font-family:var(--serif);font-size:15.5px;font-weight:400;letter-spacing:.05em}
+.method span{display:block;font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.6}
+.gobtn{
+  width:100%;padding:16px;border-radius:10px;background:var(--ink);color:var(--paper);
+  font-family:var(--serif);font-size:17px;letter-spacing:.3em;transition:.18s;
+}
+.gobtn:hover{background:var(--zhu)}
+.gobtn:disabled{opacity:.35;cursor:not-allowed}
+.gobtn.ghost{background:transparent;color:var(--ink2);border:1px solid var(--line);font-size:14px;letter-spacing:.1em}
+.gobtn.ghost:hover{background:var(--line2);color:var(--ink)}
+
+/* ========== 知识卡 ========== */
+.know{
+  margin:20px 0;padding:16px 20px;background:var(--card2);
+  border-left:2px solid var(--gold);border-radius:0 10px 10px 0;
+}
+.know-t{font-size:12px;color:var(--gold);letter-spacing:.12em;margin-bottom:7px}
+.know p{font-size:13.5px;color:var(--ink2);line-height:1.85}
+.know p+p{margin-top:8px}
+.know strong{color:var(--ink);font-weight:500}
+details.know{border-left-color:var(--line)}
+details.know summary{
+  cursor:pointer;font-size:12.5px;color:var(--ink2);letter-spacing:.06em;list-style:none;
+  display:flex;align-items:center;gap:8px;
+}
+details.know summary::-webkit-details-marker{display:none}
+details.know summary::before{content:"+";font-family:var(--mono);color:var(--gold);font-size:13px;width:10px}
+details.know[open] summary::before{content:"−"}
+details.know[open] summary{margin-bottom:10px;color:var(--ink)}
+
+/* ========== 摇卦 ========== */
+.cast-stage{padding-top:30px}
+.qhead{font-family:var(--serif);font-size:16px;color:var(--ink2);line-height:1.9;
+  padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.qhead small{display:block;font-family:var(--sans);font-size:12px;color:var(--ink3);letter-spacing:.08em;margin-bottom:4px}
+.castgrid{display:grid;grid-template-columns:1fr 300px;gap:44px;margin-top:38px;align-items:start}
+.slots{display:flex;flex-direction:column-reverse;gap:9px}
+.slot{
+  display:flex;align-items:center;gap:14px;height:38px;opacity:.22;transition:.4s;
+}
+.slot.filled{opacity:1}
+.slot .n{font-family:var(--mono);font-size:10.5px;color:var(--ink3);width:34px;letter-spacing:.06em}
+.slot .glyph{flex:1;display:flex;align-items:center;gap:2.5%}
+.slot .glyph i{height:13px;background:var(--ink);border-radius:1px;display:block}
+.slot .glyph.y i:first-child{width:100%}
+.slot .glyph.y i:last-child{display:none}
+.slot .glyph.n i{width:47.2%}
+.slot .lbl{font-family:var(--serif);font-size:12.5px;color:var(--ink3);width:46px;text-align:right}
+.slot.moving .glyph i{background:var(--zhu)}
+.slot.moving .lbl{color:var(--zhu)}
+
+.coins{position:sticky;top:90px}
+.coinrow{display:flex;gap:14px;justify-content:center;height:76px;align-items:center}
+.coin{
+  width:62px;height:62px;border-radius:50%;background:var(--gold-bg);
+  border:1.5px solid var(--gold);position:relative;display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif);font-size:21px;color:var(--gold);
+  transition:transform .18s;
+}
+.coin::after{
+  content:"";position:absolute;width:15px;height:15px;border:1.5px solid var(--gold);
+  border-radius:2px;opacity:.55;
+}
+.coin.spin{animation:spin .42s linear infinite}
+@keyframes spin{to{transform:rotateY(360deg)}}
+.coin.back{background:var(--gold);color:#FFFCF6;border-color:var(--ink)}
+.coin.back::after{border-color:#FFFCF6}
+.coin.back{ }
+.coinres{margin-top:16px;text-align:center;min-height:52px}
+.coinres .num{font-family:var(--serif);font-size:15px;letter-spacing:.08em}
+.coinres .n2{font-size:12px;color:var(--ink3);margin-top:3px}
+.castact{margin-top:22px}
+
+/* ========== 结果 ========== */
+.rq{margin-top:26px;padding:18px 22px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.rq .lbl{font-size:11.5px;color:var(--ink3);letter-spacing:.12em;margin-bottom:5px}
+.rq .txt{font-family:var(--serif);font-size:17px;line-height:1.8}
+.rq .meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--ink2)}
+
+/* 卦象对照 */
+.hexpair{display:grid;grid-template-columns:1fr 92px 1fr;gap:0;align-items:center}
+.hcard{text-align:center;padding:6px 0}
+.hcard .sym{font-size:60px;line-height:1;color:var(--ink);font-family:var(--serif)}
+.hcard .nm{font-family:var(--serif);font-size:21px;letter-spacing:.1em;margin-top:10px}
+.hcard .sub{font-size:12px;color:var(--ink3);margin-top:5px;letter-spacing:.04em}
+.hcard .role{font-size:11px;color:var(--zhu);letter-spacing:.2em;margin-bottom:8px}
+.arrowmid{text-align:center;color:var(--ink3);font-size:12px;line-height:1.7}
+.arrowmid .a{font-family:var(--mono);font-size:16px;color:var(--zhu2)}
+.guabars{margin:22px auto 0;width:190px;display:flex;flex-direction:column;gap:7px}
+.gbrow{display:flex;align-items:center;gap:10px}
+.gbrow .g{flex:1;display:flex;gap:2.6%}
+.gbrow .g i{height:11px;background:var(--ink);border-radius:1px;flex:1}
+.gbrow .g.y i:last-child{display:none}
+.gbrow .g.y i:first-child{flex:1}
+.gbrow .g.y{display:flex}
+.gbrow .g.y i{width:100%}
+.gbrow .m{font-family:var(--mono);font-size:10px;color:var(--zhu);width:12px;text-align:center}
+.gbrow .l{font-size:10.5px;color:var(--ink3);width:30px}
+
+/* 五卦 */
+.relations{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-align:center}
+.rel .k{font-size:11px;color:var(--ink3);letter-spacing:.12em}
+.rel .v{font-family:var(--serif);font-size:16px;margin-top:5px;letter-spacing:.06em}
+.rel .s{font-size:11px;color:var(--ink3);margin-top:2px}
+
+/* 经文 */
+.rulebar{
+  display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:10px;
+  background:var(--jade-bg);border:1px solid #CFDDD6;
+}
+.rulebar .ic{font-family:var(--serif);font-size:19px;color:var(--jade);line-height:1.4}
+.rulebar .t{font-size:13.5px;line-height:1.85;color:#2C4A3F}
+.rulebar b{color:var(--jade)}
+
+.verse{
+  margin-top:18px;padding:24px 28px;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;position:relative;
+}
+.verse.hit{border-color:var(--zhu);border-width:1px;background:#FFFBF5}
+.verse.hit::before{
+  content:attr(data-badge);position:absolute;top:-10px;left:22px;background:var(--zhu);color:#fff;
+  font-size:11px;letter-spacing:.16em;padding:2px 10px;border-radius:20px;
+}
+.verse .vh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.verse .vn{font-family:var(--serif);font-size:16px;color:var(--zhu);letter-spacing:.06em}
+.verse .vt{font-family:var(--serif);font-size:22px;line-height:2;letter-spacing:.05em}
+.verse .vs{font-size:13px;color:var(--ink2);line-height:1.9;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.verse .vs b{color:var(--ink3);font-weight:400;font-size:12px;margin-right:6px}
+.verse.secondary{opacity:.72}
+
+/* 六爻表 */
+.zhuangbar{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:18px}
+.zb{background:var(--card);padding:13px 16px}
+.zb .k{font-size:11px;color:var(--ink3);letter-spacing:.1em}
+.zb .v{font-family:var(--serif);font-size:16.5px;margin-top:3px;letter-spacing:.05em}
+.zb .v small{font-family:var(--sans);font-size:11px;color:var(--ink3);margin-left:5px}
+
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table.yao{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+table.yao th{
+  font-weight:400;font-size:11px;color:var(--ink3);letter-spacing:.1em;
+  padding:10px 8px;border-bottom:1px solid var(--line);text-align:center;background:var(--card2);
+}
+table.yao td{padding:9px 8px;border-bottom:1px solid var(--line2);text-align:center;vertical-align:middle}
+table.yao tr:last-child td{border-bottom:none}
+table.yao tr.isShi td{background:var(--zhu-bg)}
+table.yao tr.isYing td{background:var(--jade-bg)}
+table.yao td.pos{font-family:var(--serif);font-size:13px;letter-spacing:.04em}
+table.yao .bar{display:inline-flex;gap:2px;width:34px;vertical-align:middle}
+table.yao .bar i{height:7px;background:var(--ink);border-radius:1px;flex:1}
+table.yao .bar.y i:last-child{display:none}
+table.yao tr.mv .bar i{background:var(--zhu)}
+.tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:4px;line-height:1.6;letter-spacing:.04em}
+.tag.z{background:var(--zhu);color:#fff}
+.tag.j{background:var(--jade);color:#fff}
+.tag.g{background:var(--gold-bg);color:var(--gold)}
+.tag.m{background:var(--line2);color:var(--ink2)}
+.tag.w{background:var(--jade-bg);color:var(--jade)}
+.tag.k{background:var(--zhu-bg);color:var(--zhu)}
+.fu{display:block;font-size:10.5px;color:var(--ink3);margin-top:2px}
+.bian{font-size:12px;color:var(--zhu)}
+.bian small{display:block;color:var(--ink3);font-size:10.5px}
+.dim{color:var(--ink3);font-size:12px}
+
+/* 对照 */
+.selfbox{margin-top:16px;display:grid;gap:14px}
+.selfbox .field{margin:0}
+.saved{font-size:12.5px;color:var(--jade);margin-top:10px}
+
+/* 记录 */
+.reclist{display:grid;gap:12px;margin-top:8px}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:15px 18px;cursor:pointer;transition:.16s;text-align:left;width:100%}
+.rec:hover{border-color:var(--zhu2);transform:translateX(2px)}
+.rec .t{font-family:var(--serif);font-size:15px;line-height:1.7}
+.rec .m{font-size:11.5px;color:var(--ink3);margin-top:6px;display:flex;gap:12px;flex-wrap:wrap}
+.empty{text-align:center;padding:60px 20px;color:var(--ink3);font-size:13.5px}
+
+/* ========== 知识面板 ========== */
+.side{
+  border-left:1px solid var(--line);background:#FBF8F0;
+  height:100vh;position:sticky;top:0;display:flex;flex-direction:column;
+}
+.side-h{padding:20px 22px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.side-h b{font-family:var(--serif);font-size:15px;font-weight:400;letter-spacing:.12em}
+.side-h span{font-size:11px;color:var(--ink3)}
+.side-b{flex:1;overflow-y:auto;padding:16px 22px 40px}
+.side-b::-webkit-scrollbar{width:5px}
+.side-b::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.kgroup{margin-bottom:20px}
+.kgroup h4{font-size:10.5px;color:var(--ink3);letter-spacing:.16em;font-weight:400;margin-bottom:7px}
+.kitem{
+  display:block;width:100%;text-align:left;padding:6px 9px;border-radius:6px;
+  font-size:13px;color:var(--ink2);transition:.14s;
+}
+.kitem:hover{background:var(--line2);color:var(--ink)}
+.kitem.on{background:var(--ink);color:var(--paper)}
+.kdetail .kback{
+  font-size:12px;color:var(--ink3);padding:4px 0 14px;display:block;
+}
+.kdetail .kback:hover{color:var(--zhu)}
+.kdetail h3{font-family:var(--serif);font-size:19px;font-weight:400;letter-spacing:.08em;margin-bottom:14px}
+.kdetail .kbody{font-size:13.5px;line-height:1.95;color:var(--ink2)}
+.kdetail .kbody p+p{margin-top:11px}
+.kdetail .kbody strong{color:var(--ink);font-weight:500}
+.kdetail .kbody em{font-style:normal;color:var(--zhu)}
+.kdetail .kbody .lit{
+  font-family:var(--serif);color:var(--ink);background:var(--card2);
+  padding:10px 14px;border-radius:8px;display:block;margin:10px 0;line-height:1.9;
+}
+.side-toggle{display:none}
+
+/* ========== 响应式 ========== */
+@media (max-width:1080px){
+  .shell{grid-template-columns:1fr}
+  .side{
+    position:fixed;left:0;right:0;bottom:0;top:auto;height:72vh;z-index:60;
+    border-left:none;border-top:1px solid var(--line);border-radius:16px 16px 0 0;
+    transform:translateY(100%);transition:transform .3s cubic-bezier(.3,.9,.3,1);
+    box-shadow:0 -8px 40px rgba(35,32,26,.12);
+  }
+  .side.open{transform:none}
+  .side-toggle{
+    display:flex;position:fixed;right:18px;bottom:18px;z-index:55;
+    align-items:center;gap:7px;padding:11px 17px;border-radius:30px;
+    background:var(--ink);color:var(--paper);font-size:13px;letter-spacing:.06em;
+    box-shadow:0 6px 24px rgba(35,32,26,.22);
+  }
+  .castgrid{grid-template-columns:1fr}
+  .coins{position:static}
+  .hexpair{grid-template-columns:1fr;gap:18px}
+  .arrowmid .a{transform:rotate(90deg);display:inline-block}
+}
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  h1{font-size:22px}
+  .methods{grid-template-columns:1fr}
+  .relations{grid-template-columns:1fr}
+  .zhuangbar{grid-template-columns:1fr 1fr}
+  .verse{padding:20px}
+  .verse .vt{font-size:19px}
+  .hexpair .hcard .sym{font-size:48px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+<main class="main">
+
+<div class="top"><div class="wrap">
+  <div class="brand"><b>占</b><span>六爻纳甲 · 周易本经</span></div>
+  <nav class="nav">
+    <button data-go="ask" class="on">起卦</button>
+    <button data-go="hist">记录</button>
+  </nav>
+</div></div>
+
+<div class="wrap">
+
+<!-- ============ 起卦 ============ -->
+<section class="view on" id="v-ask">
+  <div class="askbox">
+    <h1>有事要决，起一卦</h1>
+    <p class="lead">
+      这里只给<span class="term" data-k="yuanze">原始的卦与装卦结果</span>，不给吉凶断语，也不指定
+      <span class="term" data-k="yongshen">用神</span>。哪一爻对应你的事，由你判断。
+    </p>
+
+    <div style="margin-top:34px">
+      <div class="field">
+        <label>所问何事<span class="req">*</span></label>
+        <textarea id="in-q" rows="3" placeholder="写清对象、时间窗、可选项。例：未来三个月内，接受 A 公司 offer 还是留在现职，哪条路更利于技能积累。"></textarea>
+        <p class="hint" style="margin-top:8px">一事一占。问题写得含糊，卦也就含糊——这不是玄虚话，是操作层面的事实。</p>
+      </div>
+
+      <div class="field">
+        <label>你怎么判断好坏（选填）</label>
+        <textarea id="in-b" rows="2" placeholder="例：三个月后回看，是否拿到更核心的项目、收入是否不降。"></textarea>
+        <p class="hint" style="margin-top:8px">先写下标准，一个月后才有得对照。<span class="term" data-k="barnum">为什么这一步重要</span></p>
+      </div>
+
+      <div class="field">
+        <label>起卦法</label>
+        <div class="methods">
+          <button class="method on" data-m="coin">
+            <b>三钱法</b>
+            <span>三枚铜钱，摇六次。六爻标准起卦法，四象概率对称</span>
+          </button>
+          <button class="method" data-m="yarrow">
+            <b>大衍十八变</b>
+            <span>五十蓍草，分二挂一揲四归奇，三变一爻。偏老阳</span>
+          </button>
+        </div>
+      </div>
+
+      <button class="gobtn" id="btn-start" disabled>开 始 摇 卦</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="know">
+      <div class="know-t">这一页在做什么</div>
+      <p>起卦只是取一个截面：<strong>这件事此刻的结构</strong>。它看不到你的大运流年，也不是人生判词。</p>
+      <p>页面右侧是术语词典，正文里带虚线的词都能点开。看懂术语，就能自己读卦。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 摇卦 ============ -->
+<section class="view" id="v-cast">
+  <div class="cast-stage">
+    <div class="qhead"><small>所问</small><span id="cast-q"></span></div>
+    <div class="castgrid">
+      <div>
+        <div class="slots" id="slots"></div>
+        <div class="castact">
+          <button class="gobtn" id="btn-cast">摇 第 一 爻</button>
+        </div>
+      </div>
+      <div class="coins">
+        <div class="coinrow" id="coinrow">
+          <div class="coin">乾</div><div class="coin">乾</div><div class="coin">乾</div>
+        </div>
+        <div class="coinres" id="coinres"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 结果 ============ -->
+<section class="view" id="v-result">
+  <div id="result-body"></div>
+</section>
+
+<!-- ============ 记录 ============ -->
+<section class="view" id="v-hist">
+  <div class="sec" style="margin-top:36px">
+    <div class="sec-h"><em>ARCHIVE</em><h2>起卦记录</h2><i id="hist-count"></i></div>
+    <div class="reclist" id="reclist"></div>
+  </div>
+</section>
+
+</div>
+</main>
+
+<!-- ============ 知识面板 ============ -->
+<aside class="side" id="side">
+  <div class="side-h"><b>术语 · 知识</b><span id="side-sub">点击正文中的虚线词</span></div>
+  <div class="side-b" id="side-body"></div>
+</aside>
+<button class="side-toggle" id="side-toggle">术语</button>
+</div>
+
+<script>
+const HEX = [{"id":1,"name":"乾","fullName":"乾为天","gong":"乾宫","bin":"111111","upper":"乾","lower":"乾","guaCi":"元，亨，利，贞。","tuan":"大哉乾元，万物资始，乃统天。云行雨施，品物流形。大明始终，六位时成，时乘六龙以御天。乾道变化，各正性命，保合大和，乃利贞。首出庶物，万国咸宁。","xiang":"天行健，君子以自强不息。","yao":[{"pos":"初九","ci":"潜龙，勿用。","xiang":"潜龙勿用，阳在下也。"},{"pos":"九二","ci":"见龙在田，利见大人。","xiang":"见龙在田，德施普也。"},{"pos":"九三","ci":"君子终日乾乾，夕惕若，厉无咎。","xiang":"终日乾乾，反复道也。"},{"pos":"九四","ci":"或跃在渊，无咎。","xiang":"或跃在渊，进无咎也。"},{"pos":"九五","ci":"飞龙在天，利见大人。","xiang":"飞龙在天，大人造也。"},{"pos":"上九","ci":"亢龙有悔。","xiang":"亢龙有悔，盈不可久也。"}],"hu":1,"cuo":2,"zong":1,"yong":{"pos":"用九","ci":"见群龙无首，吉。","xiang":"用九，天德不可为首也。"}},{"id":2,"name":"坤","fullName":"坤为地","gong":"坤宫","bin":"000000","upper":"坤","lower":"坤","guaCi":"元，亨，利牝马之贞。君子有攸往，先迷后得主，利西南得朋，东北丧朋。安贞，吉。","tuan":"至哉坤元，万物资生，乃顺承天。坤厚载物，德合无疆。含弘光大，品物咸亨。牝马地类，行地无疆，柔顺利贞。君子攸行，先迷失道，后顺得常。西南得朋，乃与类行；东北丧朋，乃终有庆。安贞之吉，应地无疆。","xiang":"地势坤，君子以厚德载物。","yao":[{"pos":"初六","ci":"履霜，坚冰至。","xiang":"履霜坚冰，阴始凝也。驯致其道，至坚冰也。"},{"pos":"六二","ci":"直，方，大，不习无不利。","xiang":"六二之动，直以方也。不习无不利，地道光也。"},{"pos":"六三","ci":"含章可贞。或从王事，无成有终。","xiang":"含章可贞；以时发也。或从王事，知光大也。"},{"pos":"六四","ci":"括囊；无咎，无誉。","xiang":"括囊无咎，慎不害也。"},{"pos":"六五","ci":"黄裳，元吉。","xiang":"黄裳元吉，文在中也。"},{"pos":"上六","ci":"龙战于野，其血玄黄。","xiang":"战龙於野，其道穷也。"}],"hu":2,"cuo":1,"zong":2,"yong":{"pos":"用六","ci":"利永贞。","xiang":"用六永贞，以大终也。"}},{"id":3,"name":"屯","fullName":"水雷屯","gong":"坎宫","bin":"100010","upper":"坎","lower":"震","guaCi":"元，亨，利，贞，勿用，有攸往，利建侯。","tuan":"屯，刚柔始交而难生，动乎险中，大亨贞。雷雨之动满盈，天造草昧，宜建侯而不宁。","xiang":"云，雷，屯；君子以经纶。","yao":[{"pos":"初九","ci":"磐桓；利居贞，利建侯。","xiang":"虽磐桓，志行正也。以贵下贱，大得民也。"},{"pos":"六二","ci":"屯如邅如，乘马班如。匪寇婚媾，女子贞不字，十年乃字。","xiang":"六二之难，乘刚也。十年乃字，反常也。"},{"pos":"六三","ci":"即鹿无虞，惟入于林中，君子几，不如舍，往吝。","xiang":"既鹿无虞，以纵禽也。君子舍之，往吝穷也。"},{"pos":"六四","ci":"乘马班如，求婚媾，往吉，无不利。","xiang":"求而往，明也。"},{"pos":"九五","ci":"屯其膏，小贞吉，大贞凶。","xiang":"屯其膏，施未光也。"},{"pos":"上六","ci":"乘马班如，泣血涟如。","xiang":"泣血涟如，何可长也。"}],"hu":23,"cuo":50,"zong":4},{"id":4,"name":"蒙","fullName":"山水蒙","gong":"离宫","bin":"010001","upper":"艮","lower":"坎","guaCi":"亨。匪我求童蒙，童蒙求我。初筮告，再三渎，渎则不告。利贞。","tuan":"蒙，山下有险，险而止，蒙。蒙亨，以亨行时中也。匪我求童蒙，童蒙求我，志应也。初噬告，以刚中也。再三渎，渎则不告，渎蒙也。蒙以养正，圣功也。","xiang":"山下出泉，蒙；君子以果行育德。","yao":[{"pos":"初六","ci":"发蒙，利用刑人，用说桎梏，以往吝。","xiang":"利用刑人，以正法也。"},{"pos":"九二","ci":"包蒙吉；纳妇吉；子克家。","xiang":"子克家，刚柔接也。"},{"pos":"六三","ci":"勿用取女，见金夫，不有躬，无攸利。","xiang":"勿用娶女，行不顺也。"},{"pos":"六四","ci":"困蒙，吝。","xiang":"困蒙之吝，独远实也。"},{"pos":"六五","ci":"童蒙，吉。","xiang":"童蒙之吉，顺以巽也。"},{"pos":"上九","ci":"击蒙；不利为寇，利御寇。","xiang":"利用御寇，上下顺也。"}],"hu":24,"cuo":49,"zong":3},{"id":5,"name":"需","fullName":"水天需","gong":"坤宫","bin":"111010","upper":"坎","lower":"乾","guaCi":"有孚，光亨，贞吉。利涉大川。","tuan":"需，须也；险在前也。刚健而不陷，其义不困穷矣。需有孚，光亨，贞吉。位乎天位，以正中也。利涉大川，往有功也。","xiang":"云上於天，需；君子以饮食宴乐。","yao":[{"pos":"初九","ci":"需于郊。利用恒，无咎。","xiang":"需于郊，不犯难行也。利用恒，无咎；未失常也。"},{"pos":"九二","ci":"需于沙。小有言，终吉。","xiang":"需于沙，衍在中也。虽小有言，以终吉也。"},{"pos":"九三","ci":"需于泥，致寇至。","xiang":"需于泥，灾在外也。自我致寇，敬慎不败也。"},{"pos":"六四","ci":"需于血，出自穴。","xiang":"需于血，顺以听也。"},{"pos":"九五","ci":"需于酒食，贞吉。","xiang":"酒食贞吉，以中正也。"},{"pos":"上六","ci":"入于穴，有不速之客三人来，敬之终吉。","xiang":"不速之客来，敬之终吉。虽不当位，未大失也。"}],"hu":38,"cuo":35,"zong":6},{"id":6,"name":"讼","fullName":"天水讼","gong":"离宫","bin":"010111","upper":"乾","lower":"坎","guaCi":"有孚，窒。惕中吉。终凶。利见大人，不利涉大川。","tuan":"讼，上刚下险，险而健讼。讼有孚窒，惕中吉，刚来而得中也。终凶；讼不可成也。利见大人；尚中正也。不利涉大川；入于渊也。","xiang":"天与水违行，讼；君子以作事谋始。","yao":[{"pos":"初六","ci":"不永所事，小有言，终吉。","xiang":"不永所事，讼不可长也。虽有小言，其辩明也。"},{"pos":"九二","ci":"不克讼，归而逋，其邑人三百户，无眚。","xiang":"不克讼，归而逋也。自下讼上，患至掇也。"},{"pos":"六三","ci":"食旧德，贞厉，终吉，或从王事，无成。","xiang":"食旧德，从上吉也。"},{"pos":"九四","ci":"不克讼；复即命，渝，安贞，吉。","xiang":"复即命，渝安贞；不失也。"},{"pos":"九五","ci":"讼元吉。","xiang":"讼元吉，以中正也。"},{"pos":"上九","ci":"或锡之鞶带，终朝三褫之。","xiang":"以讼受服，亦不足敬也。"}],"hu":37,"cuo":36,"zong":5},{"id":7,"name":"师","fullName":"地水师","gong":"坎宫","bin":"010000","upper":"坤","lower":"坎","guaCi":"贞，丈人，吉无咎。","tuan":"师，众也，贞正也，能以众正，可以王矣。刚中而应，行险而顺，以此毒天下，而民从之，吉又何咎矣。","xiang":"地中有水，师；君子以容民畜众。","yao":[{"pos":"初六","ci":"师出以律，否臧凶。","xiang":"师出以律，失律凶也。"},{"pos":"九二","ci":"在师中，吉无咎，王三锡命。","xiang":"在师中吉，承天宠也。王三锡命，怀万邦也。"},{"pos":"六三","ci":"师或舆尸，凶。","xiang":"师或舆尸，大无功也。"},{"pos":"六四","ci":"师左次，无咎。","xiang":"左次无咎，未失常也。"},{"pos":"六五","ci":"田有禽，利执言，无咎。长子帅师，弟子舆尸，贞凶。","xiang":"长子帅师，以中行也。弟子舆师，使不当也。"},{"pos":"上六","ci":"大君有命，开国承家，小人勿用。","xiang":"大君有命，以正功也。小人勿用，必乱邦也。"}],"hu":24,"cuo":13,"zong":8},{"id":8,"name":"比","fullName":"水地比","gong":"坤宫","bin":"000010","upper":"坎","lower":"坤","guaCi":"吉。原筮元永贞，无咎。不宁方来，后夫凶。","tuan":"比，吉也，比，辅也，下顺从也。原筮元永贞，无咎，以刚中也。不宁方来，上下应也。后夫凶，其道穷也。","xiang":"地上有水，比；先王以建万国，亲诸侯。","yao":[{"pos":"初六","ci":"有孚比之，无咎；有孚盈缶，终来有它，吉。","xiang":"比之初六，有他吉也。"},{"pos":"六二","ci":"比之自内，贞吉。","xiang":"比之自内，不自失也。"},{"pos":"六三","ci":"比之匪人。","xiang":"比之匪人，不亦伤乎！"},{"pos":"六四","ci":"外比之，贞吉。","xiang":"外比於贤，以从上也。"},{"pos":"九五","ci":"显比，王用三驱，失前禽。邑人不诫，吉。","xiang":"显比之吉，位正中也。舍逆取顺，失前禽也。邑人不诫，上使中也。"},{"pos":"上六","ci":"比之无首，凶。","xiang":"比之无首，无所终也。"}],"hu":23,"cuo":14,"zong":7},{"id":9,"name":"小畜","fullName":"风天小畜","gong":"巽宫","bin":"111011","upper":"巽","lower":"乾","guaCi":"亨。密云不雨，自我西郊。","tuan":"小畜；柔得位，而上下应之，曰小畜。健而巽，刚中而志行，乃亨。密云不雨，尚往也。自我西郊，施未行也。","xiang":"风行天上，小畜；君子以懿文德。","yao":[{"pos":"初九","ci":"复自道，何其咎，吉。","xiang":"复自道，其义吉也。"},{"pos":"九二","ci":"牵复，吉。","xiang":"牵复在中，亦不自失也。"},{"pos":"九三","ci":"舆说辐，夫妻反目。","xiang":"夫妻反目，不能正室也。"},{"pos":"六四","ci":"有孚，血去惕出，无咎。","xiang":"有孚惕出，上合志也。"},{"pos":"九五","ci":"有孚挛如，富以其邻。","xiang":"有孚挛如，不独富也。"},{"pos":"上九","ci":"既雨既处，尚德载，妇贞厉。月几望，君子征凶。","xiang":"既雨既处，德积载也。君子征凶，有所疑也。"}],"hu":38,"cuo":16,"zong":10},{"id":10,"name":"履","fullName":"天泽履","gong":"艮宫","bin":"110111","upper":"乾","lower":"兑","guaCi":"履虎尾，不咥人，亨。","tuan":"履，柔履刚也。说而应乎乾，是以履虎尾，不咥人，亨。刚中正，履帝位而不疚，光明也。","xiang":"上天下泽，履；君子以辨上下，安民志。","yao":[{"pos":"初九","ci":"素履，往无咎。","xiang":"素履之往，独行愿也。"},{"pos":"九二","ci":"履道坦坦，幽人贞吉。","xiang":"幽人贞吉，中不自乱也。"},{"pos":"六三","ci":"眇能视，跛能履，履虎尾，咥人，凶。武人为于大君。","xiang":"眇能视；不足以有明也。跛能履；不足以与行也。咥人之凶；位不当也。武人为于大君；志刚也。"},{"pos":"九四","ci":"履虎尾，愬愬终吉。","xiang":"愬愬终吉，志行也。"},{"pos":"九五","ci":"夬履，贞厉。","xiang":"夬履贞厉，位正当也。"},{"pos":"上九","ci":"视履考祥，其旋元吉。","xiang":"元吉在上，大有庆也。"}],"hu":37,"cuo":15,"zong":9},{"id":11,"name":"泰","fullName":"地天泰","gong":"坤宫","bin":"111000","upper":"坤","lower":"乾","guaCi":"小往大来，吉亨。","tuan":"泰，小往大来，吉亨。则是天地交，而万物通也；上下交，而其志同也。内阳而外阴，内健而外顺，内君子而外小人，君子道长，小人道消也。","xiang":"天地交泰，后以财（裁）成天地之道，辅相天地之宜，以左右民。","yao":[{"pos":"初九","ci":"拔茅茹，以其汇，征吉。","xiang":"拔茅征吉，志在外也。"},{"pos":"九二","ci":"包荒，用冯河，不遐遗，朋亡，得尚于中行。","xiang":"包荒，得尚于中行，以光大也。"},{"pos":"九三","ci":"无平不陂，无往不复，艰贞无咎。勿恤其孚，于食有福。","xiang":"无往不复，天地际也。"},{"pos":"六四","ci":"翩翩不富，以其邻，不戒以孚。","xiang":"翩翩不富，皆失实也。不戒以孚，中心愿也。"},{"pos":"六五","ci":"帝乙归妹，以祉元吉。","xiang":"以祉元吉，中以行愿也。"},{"pos":"上六","ci":"城复于隍，勿用师。自邑告命，贞吝。","xiang":"城复于隍，其命乱也。"}],"hu":54,"cuo":12,"zong":12},{"id":12,"name":"否","fullName":"天地否","gong":"乾宫","bin":"000111","upper":"乾","lower":"坤","guaCi":"否之匪人，不利君子贞，大往小来。","tuan":"否之匪人，不利君子贞。大往小来，则是天地不交，而万物不通也；上下不交，而天下无邦也。内阴而外阳，内柔而外刚，内小人而外君子。小人道长，君子道消也。","xiang":"天地不交，否；君子以俭德辟难，不可荣以禄。","yao":[{"pos":"初六","ci":"拔茅茹，以其汇，贞吉，亨。","xiang":"拔茅贞吉，志在君也。"},{"pos":"六二","ci":"包承。小人吉，大人否亨。","xiang":"大人否亨，不乱群也。"},{"pos":"六三","ci":"包羞。","xiang":"包羞，位不当也。"},{"pos":"九四","ci":"有命无咎，畴离祉。","xiang":"有命无咎，志行也。"},{"pos":"九五","ci":"休否，大人吉。其亡其亡，系于苞桑。","xiang":"大人之吉，位正当也。"},{"pos":"上九","ci":"倾否，先否后喜。","xiang":"否终则倾，何可长也。"}],"hu":53,"cuo":11,"zong":11},{"id":13,"name":"同人","fullName":"天火同人","gong":"离宫","bin":"101111","upper":"乾","lower":"离","guaCi":"同人于野，亨。利涉大川，利君子贞。","tuan":"同人，柔得位得中，而应乎乾，曰同人。同人曰，同人于野，亨。利涉大川，乾行也。文明以健，中正而应，君子正也。唯君子为能通天下之志。","xiang":"天与火，同人；君子以类族辨物。","yao":[{"pos":"初九","ci":"同人于门，无咎。","xiang":"出门同人，又谁咎也。"},{"pos":"六二","ci":"同人于宗，吝。","xiang":"同人于宗，吝道也。"},{"pos":"九三","ci":"伏戎于莽，升其高陵，三岁不兴。","xiang":"伏戎于莽，敌刚也。三岁不兴，安行也。"},{"pos":"九四","ci":"乘其墉，弗克攻，吉。","xiang":"乘其墉，义弗克也，其吉，则困而反则也。"},{"pos":"九五","ci":"同人，先号咷，而后笑，大师克相遇。","xiang":"同人之先，以中直也。大师相遇，言相克也。"},{"pos":"上九","ci":"同人于郊，无悔。","xiang":"同人于郊，志未得也。"}],"hu":44,"cuo":7,"zong":14},{"id":14,"name":"大有","fullName":"火天大有","gong":"乾宫","bin":"111101","upper":"离","lower":"乾","guaCi":"元亨。","tuan":"大有，柔得尊位，大中而上下应之，曰大有。其德刚健而文明，应乎天而时行，是以元亨。","xiang":"火在天上，大有；君子以竭恶扬善，顺天休命。","yao":[{"pos":"初九","ci":"无交害，匪咎，艰则无咎。","xiang":"大有初九，无交害也。"},{"pos":"九二","ci":"大车以载，有攸往，无咎。","xiang":"大车以载，积中不败也。"},{"pos":"九三","ci":"公用亨于天子，小人弗克。","xiang":"公用亨于天子，小人害也。"},{"pos":"九四","ci":"匪其彭，无咎。","xiang":"匪其彭，无咎；明辨晰也。"},{"pos":"六五","ci":"厥孚交如，威如；吉。","xiang":"厥孚交如，信以发志也。威如之吉，易而无备也。"},{"pos":"上九","ci":"自天祐之，吉无不利。","xiang":"大有上吉，自天佑也。"}],"hu":43,"cuo":8,"zong":13},{"id":15,"name":"谦","fullName":"地山谦","gong":"兑宫","bin":"001000","upper":"坤","lower":"艮","guaCi":"亨，君子有终。","tuan":"谦，亨，天道下济而光明，地道卑而上行。天道亏盈而益谦，地道变盈而流谦，鬼神害盈而福谦，人道恶盈而好谦。谦尊而光，卑而不可踰，君子之终也。","xiang":"地中有山，谦；君子以裒多益寡，称物平施。","yao":[{"pos":"初六","ci":"谦谦君子，用涉大川，吉。","xiang":"谦谦君子，卑以自牧也。"},{"pos":"六二","ci":"鸣谦，贞吉。","xiang":"鸣谦贞吉，中心得也。"},{"pos":"九三","ci":"劳谦君子，有终吉。","xiang":"劳谦君子，万民服也。"},{"pos":"六四","ci":"无不利，撝谦。","xiang":"无不利，撝谦；不违则也。"},{"pos":"六五","ci":"不富，以其邻，利用侵伐，无不利。","xiang":"利用侵伐，征不服也。"},{"pos":"上六","ci":"鸣谦，利用行师，征邑国。","xiang":"鸣谦，志未得也。可用行师，征邑国也。"}],"hu":40,"cuo":10,"zong":16},{"id":16,"name":"豫","fullName":"雷地豫","gong":"震宫","bin":"000100","upper":"震","lower":"坤","guaCi":"利建侯行师。","tuan":"豫，刚应而志行，顺以动，豫。豫，顺以动，故天地如之，而况建侯行师乎？天地以顺动，故日月不过，而四时不忒；圣人以顺动，则刑罚清而民服。豫之时义大矣哉！","xiang":"雷出地奋，豫。先王以作乐崇德，殷荐之上帝，以配祖考。","yao":[{"pos":"初六","ci":"鸣豫，凶。","xiang":"初六鸣豫，志穷凶也。"},{"pos":"六二","ci":"介于石，不终日，贞吉。","xiang":"不终日，贞吉；以中正也。"},{"pos":"六三","ci":"盱豫，悔。迟有悔。","xiang":"盱豫有悔，位不当也。"},{"pos":"九四","ci":"由豫，大有得。勿疑。朋盍簪。","xiang":"由豫，大有得；志大行也。"},{"pos":"六五","ci":"贞疾，恒不死。","xiang":"六五贞疾，乘刚也。恒不死，中未亡也。"},{"pos":"上六","ci":"冥豫，成有渝，无咎。","xiang":"冥豫在上，何可长也。"}],"hu":39,"cuo":9,"zong":15},{"id":17,"name":"随","fullName":"泽雷随","gong":"震宫","bin":"100110","upper":"兑","lower":"震","guaCi":"元亨利贞，无咎。","tuan":"随，刚来而下柔，动而说，随。大亨贞，无咎，而天下随时，随之时义大矣哉！","xiang":"泽中有雷，随；君子以　晦入宴息。","yao":[{"pos":"初九","ci":"官有渝，贞吉。出门交有功。","xiang":"官有渝，从正吉也。出门交有功，不失也。"},{"pos":"六二","ci":"系小子，失丈夫。","xiang":"系小子，弗兼与也。"},{"pos":"六三","ci":"系丈夫，失小子。随有求得，利居贞。","xiang":"系丈夫，志舍下也。"},{"pos":"九四","ci":"随有获，贞凶。有孚在道，以明，何咎。","xiang":"随有获，其义凶也。有孚在道，明功也。"},{"pos":"九五","ci":"孚于嘉，吉。","xiang":"孚于嘉，吉；位正中也。"},{"pos":"上六","ci":"拘系之，乃从维之。王用亨于西山。","xiang":"拘系之，上穷也。"}],"hu":53,"cuo":18,"zong":18},{"id":18,"name":"蛊","fullName":"山风蛊","gong":"巽宫","bin":"011001","upper":"艮","lower":"巽","guaCi":"元亨，利涉大川。先甲三日，后甲三日。","tuan":"蛊，刚上而柔下，巽而止，蛊。蛊，元亨，而天下治也。利涉大川，往有事也。先甲三日，后甲三日，终则有始，天行也。","xiang":"山下有风，蛊；君子以振民育德。","yao":[{"pos":"初六","ci":"干父之蛊，有子，考无咎，厉终吉。","xiang":"干父之蛊，意承考也。"},{"pos":"九二","ci":"干母之蛊，不可贞。","xiang":"干母之蛊，得中道也。"},{"pos":"九三","ci":"干父之蛊，小有悔，无大咎。","xiang":"干父之蛊，终无咎也。"},{"pos":"六四","ci":"裕父之蛊，往见吝。","xiang":"裕父之蛊，往未得也。"},{"pos":"六五","ci":"干父之蛊，用誉。","xiang":"干父之蛊；承以德也。"},{"pos":"上九","ci":"不事王侯，高尚其事。","xiang":"不事王侯，志可则也。"}],"hu":54,"cuo":17,"zong":17},{"id":19,"name":"临","fullName":"地泽临","gong":"坤宫","bin":"110000","upper":"坤","lower":"兑","guaCi":"元，亨，利，贞。至于八月有凶。","tuan":"临，刚浸而长。说而顺，刚中而应，大亨以正，天之道也。至于八月有凶，消不久也。","xiang":"泽上有地，临；君子以教思无穷，容保民无疆。","yao":[{"pos":"初九","ci":"咸临，贞吉。","xiang":"咸临贞吉，志行正也。"},{"pos":"九二","ci":"咸临，吉无不利。","xiang":"咸临，吉无不利；未顺命也。"},{"pos":"六三","ci":"甘临，无攸利。既忧之，无咎。","xiang":"甘临，位不当也。既忧之，咎不长也。"},{"pos":"六四","ci":"至临，无咎。","xiang":"至临无咎，位当也。"},{"pos":"六五","ci":"知临，大君之宜，吉。","xiang":"大君之宜，行中之谓也。"},{"pos":"上六","ci":"敦临，吉无咎。","xiang":"敦临之吉，志在内也。"}],"hu":24,"cuo":33,"zong":20},{"id":20,"name":"观","fullName":"风地观","gong":"乾宫","bin":"000011","upper":"巽","lower":"坤","guaCi":"盥而不荐，有孚颙若。","tuan":"大观在上，顺而巽，中正以观天下。观，盥而不荐，有孚顒若，下观而化也。观天之神道，而四时不忒，圣人以神道设教，而天下服矣。","xiang":"风行地上，观；先王以省方，观民设教。","yao":[{"pos":"初六","ci":"童观，小人无咎，君子吝。","xiang":"初六童观，小人道也。"},{"pos":"六二","ci":"窥观，利女贞。","xiang":"窥观女贞，亦可丑也。"},{"pos":"六三","ci":"观我生，进退。","xiang":"观我生，进退；未失道也。"},{"pos":"六四","ci":"观国之光，利用宾于王。","xiang":"观国之光，尚宾也。"},{"pos":"九五","ci":"观我生，君子无咎。","xiang":"观我生，观民也。"},{"pos":"上九","ci":"观其生，君子无咎。","xiang":"观其生，志未平也。"}],"hu":23,"cuo":34,"zong":19},{"id":21,"name":"噬嗑","fullName":"火雷噬嗑","gong":"巽宫","bin":"100101","upper":"离","lower":"震","guaCi":"亨。利用狱。","tuan":"颐中有物，曰噬嗑，噬嗑而亨。刚柔分，动而明，雷电合而章。柔得中而上行，虽不当位，利用狱也。","xiang":"雷电噬嗑；先王以明罚敕法。","yao":[{"pos":"初九","ci":"屦校灭趾，无咎。","xiang":"履校灭趾，不行也。"},{"pos":"六二","ci":"噬肤灭鼻，无咎。","xiang":"噬肤灭鼻，乘刚也。"},{"pos":"六三","ci":"噬腊肉，遇毒；小吝，无咎。","xiang":"遇毒，位不当也。"},{"pos":"九四","ci":"噬干胏，得金矢；利艰贞，吉。","xiang":"利艰贞吉，未光也。"},{"pos":"六五","ci":"噬干肉，得黄金，贞厉，无咎。","xiang":"贞厉无咎，得当也。"},{"pos":"上九","ci":"何校灭耳，凶。","xiang":"何校灭耳，聪不明也。"}],"hu":39,"cuo":48,"zong":22},{"id":22,"name":"贲","fullName":"山火贲","gong":"艮宫","bin":"101001","upper":"艮","lower":"离","guaCi":"亨，小利有攸往。","tuan":"贲，亨；柔来而文刚，故亨。分刚上而文柔，故小利有攸往。天文也；文明以止，人文也。观乎天文，以察时变；观乎人文，以化成天下。","xiang":"山下有火，贲；君子以明庶政，无敢折狱。","yao":[{"pos":"初九","ci":"贲其趾，舍车而徒。","xiang":"舍车而徒，义弗乘也。"},{"pos":"六二","ci":"贲其须。","xiang":"贲其须，与上兴也。"},{"pos":"九三","ci":"贲如濡如，永贞吉。","xiang":"永贞之吉，终莫之陵也。"},{"pos":"六四","ci":"贲如皤如，白马翰如，匪寇婚媾。","xiang":"六四，当位疑也。匪寇婚媾，终无尤也。"},{"pos":"六五","ci":"贲于丘园，束帛戋戋，吝，终吉。","xiang":"六五之吉，有喜也。"},{"pos":"上九","ci":"白贲，无咎。","xiang":"白贲无咎，上得志也。"}],"hu":40,"cuo":47,"zong":21},{"id":23,"name":"剥","fullName":"山地剥","gong":"乾宫","bin":"000001","upper":"艮","lower":"坤","guaCi":"不利有攸往。","tuan":"剥，剥也，柔变刚也。不利有攸往，小人长也。顺而止之，观象也。君子尚消息盈虚，天行也。","xiang":"山附地上，剥；上以厚下，安宅。","yao":[{"pos":"初六","ci":"剥床以足，蔑贞；凶。","xiang":"剥牀以足，以灭下也。"},{"pos":"六二","ci":"剥床以辨，蔑贞凶。","xiang":"剥牀以辨，未有与也。"},{"pos":"六三","ci":"剥之，无咎。","xiang":"剥之无咎，失上下也。"},{"pos":"六四","ci":"剥床以肤，凶。","xiang":"剥牀以肤，切近灾也。"},{"pos":"六五","ci":"贯鱼，以宫人宠，无不利。","xiang":"以宫人宠，终无尤也。"},{"pos":"上九","ci":"硕果不食，君子得舆，小人剥庐。","xiang":"君子得舆，民所载也。小人剥庐，终不可用也。"}],"hu":2,"cuo":43,"zong":24},{"id":24,"name":"复","fullName":"地雷复","gong":"坤宫","bin":"100000","upper":"坤","lower":"震","guaCi":"亨。出入无疾，朋来无咎。反复其道，七日来复，利有攸往。","tuan":"复亨；刚反，动而以顺行，是以出入无疾，朋来无咎。反复其道，七日来复，天行也。利有攸往，刚长也。复其见天地之心乎？","xiang":"雷在地中，复；先王以至日闭关，商旅不行，后不省方。","yao":[{"pos":"初九","ci":"不远复，无祗悔，元吉。","xiang":"不远之复，以修身也。"},{"pos":"六二","ci":"休复，吉。","xiang":"休复之吉，以下仁也。"},{"pos":"六三","ci":"频复，厉无咎。","xiang":"频复之厉，义无咎也。"},{"pos":"六四","ci":"中行独复。","xiang":"中行独复，以从道也。"},{"pos":"六五","ci":"敦复，无悔。","xiang":"敦复无悔，中以自考也。"},{"pos":"上六","ci":"迷复，凶，有灾眚。用行师，终有大败，以其国君，凶；至于十年，不克征。","xiang":"迷复之凶，反君道也。"}],"hu":2,"cuo":44,"zong":23},{"id":25,"name":"无妄","fullName":"天雷无妄","gong":"巽宫","bin":"100111","upper":"乾","lower":"震","guaCi":"元，亨，利，贞。其匪正有眚，不利有攸往。","tuan":"无妄，刚自外来，而为主於内。动而健，刚中而应，大亨以正，天之命也。其匪正有眚，不利有攸往。无妄之往，何之矣？天命不佑，行矣哉？","xiang":"天下雷行，物与无妄；先王以茂对时，育万物。","yao":[{"pos":"初九","ci":"无妄，往吉。","xiang":"无妄之往，得志也。"},{"pos":"六二","ci":"不耕获，不菑畬，则利有攸往。","xiang":"不耕获，未富也。"},{"pos":"六三","ci":"无妄之灾，或系之牛，行人之得，邑人之灾。","xiang":"行人得牛，邑人灾也。"},{"pos":"九四","ci":"可贞，无咎。","xiang":"可贞无咎，固有之也。"},{"pos":"九五","ci":"无妄之疾，勿药有喜。","xiang":"无妄之药，不可试也。"},{"pos":"上九","ci":"无妄，行有眚，无攸利。","xiang":"无妄之行，穷之灾也。"}],"hu":53,"cuo":46,"zong":26},{"id":26,"name":"大畜","fullName":"山天大畜","gong":"艮宫","bin":"111001","upper":"艮","lower":"乾","guaCi":"利贞，不家食吉，利涉大川。","tuan":"大畜，刚健笃实辉光，日新其德，刚上而尚贤。能止健，大正也。不家食吉，养贤也。利涉大川，应乎天也。","xiang":"天在山中，大畜；君子以多识前言往行，以畜其德。","yao":[{"pos":"初九","ci":"有厉利已。","xiang":"有厉利已，不犯灾也。"},{"pos":"九二","ci":"舆说輹。","xiang":"舆说辐，中无尤也。"},{"pos":"九三","ci":"良马逐，利艰贞。曰闲舆卫，利有攸往。","xiang":"利有攸往，上合志也。"},{"pos":"六四","ci":"童牛之牿，元吉。","xiang":"六四元吉，有喜也。"},{"pos":"六五","ci":"豮豕之牙，吉。","xiang":"六五之吉，有庆也。"},{"pos":"上九","ci":"何天之衢，亨。","xiang":"何天之衢，道大行也。"}],"hu":54,"cuo":45,"zong":25},{"id":27,"name":"颐","fullName":"山雷颐","gong":"巽宫","bin":"100001","upper":"艮","lower":"震","guaCi":"贞吉。观颐，自求口实。","tuan":"颐贞吉，养正则吉也。观颐，观其所养也；自求口实，观其自养也。天地养万物，圣人养贤，以及万民；颐之时义大矣哉！","xiang":"山下有雷，颐；君子以慎言语，节饮食。","yao":[{"pos":"初九","ci":"舍尔灵龟，观我朵颐，凶。","xiang":"观我朵颐，亦不足贵也。"},{"pos":"六二","ci":"颠颐，拂经，于丘颐，征凶。","xiang":"六二征凶，行失类也。"},{"pos":"六三","ci":"拂颐，贞凶，十年勿用，无攸利。","xiang":"十年勿用，道大悖也。"},{"pos":"六四","ci":"颠颐吉，虎视眈眈，其欲逐逐，无咎。","xiang":"颠颐之吉，上施光也。"},{"pos":"六五","ci":"拂经，居贞吉，不可涉大川。","xiang":"居贞之吉，顺以从上也。"},{"pos":"上九","ci":"由颐，厉吉，利涉大川。","xiang":"由颐厉吉，大有庆也。"}],"hu":2,"cuo":28,"zong":27},{"id":28,"name":"大过","fullName":"泽风大过","gong":"震宫","bin":"011110","upper":"兑","lower":"巽","guaCi":"栋桡，利有攸往，亨。","tuan":"大过，大者过也。栋桡，本末弱也。刚过而中，巽而说行，利有攸往，乃亨。大过之时义大矣哉！","xiang":"泽灭木，大过；君子以独立不惧，遁世无闷。","yao":[{"pos":"初六","ci":"藉用白茅，无咎。","xiang":"藉用白茅，柔在下也。"},{"pos":"九二","ci":"枯杨生稊，老夫得其女妻，无不利。","xiang":"老夫女妻，过以相与也。"},{"pos":"九三","ci":"栋桡，凶。","xiang":"栋桡之凶，不可以有辅也。"},{"pos":"九四","ci":"栋隆，吉；有它吝。","xiang":"栋隆之吉，不桡乎下也。"},{"pos":"九五","ci":"枯杨生华，老妇得其士夫，无咎无誉。","xiang":"枯杨生华，何可久也。老妇士夫，亦可丑也。"},{"pos":"上六","ci":"过涉灭顶，凶，无咎。","xiang":"过涉之凶，不可咎也。"}],"hu":1,"cuo":27,"zong":28},{"id":29,"name":"坎","fullName":"坎为水","gong":"坎宫","bin":"010010","upper":"坎","lower":"坎","guaCi":"习坎，有孚，维心亨，行有尚。","tuan":"习坎，重险也。水流而不盈，行险而不失其信。维心亨，乃以刚中也。行有尚，往有功也。天险不可升也，地险山川丘陵也，王公设险以守其国，坎之时用大矣哉！","xiang":"水洊至，习坎；君子以常德行，习教事。","yao":[{"pos":"初六","ci":"习坎，入于坎窞，凶。","xiang":"习坎入坎，失道凶也。"},{"pos":"九二","ci":"坎有险，求小得。","xiang":"求小得，未出中也。"},{"pos":"六三","ci":"来之坎坎，险且枕，入于坎窞，勿用。","xiang":"来之坎坎，终无功也。"},{"pos":"六四","ci":"樽酒簋贰，用缶，纳约自牖，终无咎。","xiang":"樽酒簋贰，刚柔际也。"},{"pos":"九五","ci":"坎不盈，祗既平，无咎。","xiang":"坎不盈，中未大也。"},{"pos":"上六","ci":"系用徽纆，寘于丛棘，三岁不得，凶。","xiang":"上六失道，凶三岁也。"}],"hu":27,"cuo":30,"zong":29},{"id":30,"name":"离","fullName":"离为火","gong":"离宫","bin":"101101","upper":"离","lower":"离","guaCi":"利贞，亨。畜牝牛，吉。","tuan":"离，丽也；日月丽乎天，百谷草木丽乎土，重明以丽乎正，乃化成天下。柔丽乎中正，故亨；是以畜牝牛吉也。","xiang":"明两作离，大人以继明照于四方。","yao":[{"pos":"初九","ci":"履错然，敬之无咎。","xiang":"履错之敬，以辟咎也。"},{"pos":"六二","ci":"黄离，元吉。","xiang":"黄离元吉，得中道也。"},{"pos":"九三","ci":"日昃之离，不鼓缶而歌，则大耋之嗟，凶。","xiang":"日昃之离，何可久也。"},{"pos":"九四","ci":"突如其来如，焚如，死如，弃如。","xiang":"突如其来如，无所容也。"},{"pos":"六五","ci":"出涕沱若，戚嗟若，吉。","xiang":"六五之吉，离王公也。"},{"pos":"上九","ci":"王用出征，有嘉折首，获匪其丑，无咎。","xiang":"王用出征，以正邦也。"}],"hu":28,"cuo":29,"zong":30},{"id":31,"name":"咸","fullName":"泽山咸","gong":"兑宫","bin":"001110","upper":"兑","lower":"艮","guaCi":"亨，利贞，取女吉。","tuan":"咸，感也。柔上而刚下，二气感应以相与，止而说，男下女，是以亨利贞，取女吉也。天地感而万物化生，圣人感人心而天下和平；观其所感，而天地万物之情可见矣！","xiang":"山上有泽，咸；君子以虚受人。","yao":[{"pos":"初六","ci":"咸其拇。","xiang":"咸其拇，志在外也。"},{"pos":"六二","ci":"咸其腓，凶，居吉。","xiang":"虽凶，居吉，顺不害也。"},{"pos":"九三","ci":"咸其股，执其随，往吝。","xiang":"咸其股，亦不处也。志在随人，所执下也。"},{"pos":"九四","ci":"贞吉悔亡，憧憧往来，朋从尔思。","xiang":"贞吉悔亡，未感害也。憧憧往来，未光大也。"},{"pos":"九五","ci":"咸其脢，无悔。","xiang":"咸其脢，志末也。"},{"pos":"上六","ci":"咸其辅，颊，舌。","xiang":"咸其辅，颊，舌，滕口说也。"}],"hu":44,"cuo":41,"zong":32},{"id":32,"name":"恒","fullName":"雷风恒","gong":"震宫","bin":"011100","upper":"震","lower":"巽","guaCi":"亨，无咎，利贞，利有攸往。","tuan":"恒，久也。刚上而柔下，雷风相与，巽而动，刚柔皆应，恒。恒亨无咎，利贞；久於其道也，天地之道，恒久而不已也。利有攸往，终则有始也。日月得天，而能久照，四时变化，而能久成，圣人久於其道，而天下化成；观其所恒，而天地万物之情可见矣！","xiang":"雷风，恒；君子以立不易方。","yao":[{"pos":"初六","ci":"浚恒，贞凶，无攸利。","xiang":"浚恒之凶，始求深也。"},{"pos":"九二","ci":"悔亡。","xiang":"九二悔亡，能久中也。"},{"pos":"九三","ci":"不恒其德，或承之羞，贞吝。","xiang":"不恒其德，无所容也。"},{"pos":"九四","ci":"田无禽。","xiang":"久非其位，安得禽也。"},{"pos":"六五","ci":"恒其德，贞，妇人吉，夫子凶。","xiang":"妇人贞吉，从一而终也。夫子制义，从妇凶也。"},{"pos":"上六","ci":"振恒，凶。","xiang":"振恒在上，大无功也。"}],"hu":43,"cuo":42,"zong":31},{"id":33,"name":"遁","fullName":"天山遁","gong":"乾宫","bin":"001111","upper":"乾","lower":"艮","guaCi":"亨，小利贞。","tuan":"遁亨，遁而亨也。刚当位而应，与时行也。小利贞，浸而长也。遁之时义大矣哉！","xiang":"天下有山，遁；君子以远小人，不恶而严。","yao":[{"pos":"初六","ci":"遁尾，厉，勿用有攸往。","xiang":"遁尾之厉，不往何灾也。"},{"pos":"六二","ci":"执之用黄牛之革，莫之胜说。","xiang":"执用黄牛，固志也。"},{"pos":"九三","ci":"系遁，有疾厉，畜臣妾吉。","xiang":"系遁之厉，有疾惫也。畜臣妾吉，不可大事也。"},{"pos":"九四","ci":"好遁君子吉，小人否。","xiang":"君子好遁，小人否也。"},{"pos":"九五","ci":"嘉遁，贞吉。","xiang":"嘉遁贞吉，以正志也。"},{"pos":"上九","ci":"肥遁，无不利。","xiang":"肥遁，无不利；无所疑也。"}],"hu":44,"cuo":19,"zong":34},{"id":34,"name":"大壮","fullName":"雷天大壮","gong":"坤宫","bin":"111100","upper":"震","lower":"乾","guaCi":"利贞。","tuan":"大壮，大者壮也。刚以动，故壮。大壮利贞；大者正也。正大而天地之情可见矣！","xiang":"雷在天上，大壮；君子以非礼勿履。","yao":[{"pos":"初九","ci":"壮于趾，征凶，有孚。","xiang":"壮于趾，其孚穷也。"},{"pos":"九二","ci":"贞吉。","xiang":"九二贞吉，以中也。"},{"pos":"九三","ci":"小人用壮，君子用罔，贞厉。羝羊触藩，羸其角。","xiang":"小人用壮，君子罔也。"},{"pos":"九四","ci":"贞吉悔亡，藩决不羸，壮于大舆之輹。","xiang":"藩决不羸，尚往也。"},{"pos":"六五","ci":"丧羊于易，无悔。","xiang":"丧羊于易，位不当也。"},{"pos":"上六","ci":"羝羊触藩，不能退，不能遂，无攸利，艰则吉。","xiang":"不能退，不能遂，不祥也。艰则吉，咎不长也。"}],"hu":43,"cuo":20,"zong":33},{"id":35,"name":"晋","fullName":"火地晋","gong":"乾宫","bin":"000101","upper":"离","lower":"坤","guaCi":"康侯用锡马蕃庶，昼日三接。","tuan":"晋，进也。明出地上，顺而丽乎大明，柔进而上行。是以康侯用锡马蕃庶，昼日三接也。","xiang":"明出地上，晋；君子以自昭明德。","yao":[{"pos":"初六","ci":"晋如，摧如，贞吉。罔孚，裕无咎。","xiang":"晋如，摧如；独行正也。裕无咎；未受命也。"},{"pos":"六二","ci":"晋如，愁如，贞吉。受兹介福，于其王母。","xiang":"受之介福，以中正也。"},{"pos":"六三","ci":"众允，悔亡。","xiang":"众允之，志上行也。"},{"pos":"九四","ci":"晋如鼫鼠，贞厉。","xiang":"硕鼠贞厉，位不当也。"},{"pos":"六五","ci":"悔亡，失得勿恤，往吉无不利。","xiang":"失得勿恤，往有庆也。"},{"pos":"上九","ci":"晋其角，维用伐邑，厉吉无咎，贞吝。","xiang":"维用伐邑，道未光也。"}],"hu":39,"cuo":5,"zong":36},{"id":36,"name":"明夷","fullName":"地火明夷","gong":"坎宫","bin":"101000","upper":"坤","lower":"离","guaCi":"利艰贞。","tuan":"明入地中，明夷。内文明而外柔顺，以蒙大难，文王以之。利艰贞，晦其明也，内难而能正其志，箕子以之。","xiang":"明入地中，明夷；君子以莅众，用晦而明。","yao":[{"pos":"初九","ci":"明夷于飞，垂其翼。君子于行，三日不食，有攸往，主人有言。","xiang":"君子于行，义不食也。"},{"pos":"六二","ci":"明夷，夷于左股，用拯马壮，吉。","xiang":"六二之吉，顺以则也。"},{"pos":"九三","ci":"明夷于南狩，得其大首，不可疾贞。","xiang":"南狩之志，乃大得也。"},{"pos":"六四","ci":"入于左腹，获明夷之心，于出门庭。","xiang":"入于左腹，获心意也。"},{"pos":"六五","ci":"箕子之明夷，利贞。","xiang":"箕子之贞，明不可息也。"},{"pos":"上六","ci":"不明晦，初登于天，后入于地。","xiang":"初登于天，照四国也。后入于地，失则也。"}],"hu":40,"cuo":6,"zong":35},{"id":37,"name":"家人","fullName":"风火家人","gong":"巽宫","bin":"101011","upper":"巽","lower":"离","guaCi":"利女贞。","tuan":"家人，女正位乎内，男正位乎外，男女正，天地之大义也。家人有严君焉，父母之谓也。父父，子子，兄兄，弟弟，夫夫，妇妇，而家道正；正家而天下定矣。","xiang":"风自火出，家人；君子以言有物，而行有恒。","yao":[{"pos":"初九","ci":"闲有家，悔亡。","xiang":"闲有家，志未变也。"},{"pos":"六二","ci":"无攸遂，在中馈，贞吉。","xiang":"六二之吉，顺以巽也。"},{"pos":"九三","ci":"家人嗃嗃，悔厉吉；妇子嘻嘻，终吝。","xiang":"家人嗃嗃，未失也；妇子嘻嘻，失家节也。"},{"pos":"六四","ci":"富家，大吉。","xiang":"富家大吉，顺在位也。"},{"pos":"九五","ci":"王假有家，勿恤吉。","xiang":"王假有家，交相爱也。"},{"pos":"上九","ci":"有孚威如，终吉。","xiang":"威如之吉，反身之谓也。"}],"hu":64,"cuo":40,"zong":38},{"id":38,"name":"睽","fullName":"火泽睽","gong":"艮宫","bin":"110101","upper":"离","lower":"兑","guaCi":"小事吉。","tuan":"睽，火动而上，泽动而下；二女同居，其志不同行；说而丽乎明，柔进而上行，得中而应乎刚；是以小事吉。天地睽，而其事同也；男女睽，而其志通也；万物睽，而其事类也；睽之时用大矣哉！","xiang":"上火下泽，睽；君子以同而异。","yao":[{"pos":"初九","ci":"悔亡，丧马勿逐，自复；见恶人无咎。","xiang":"见恶人，以辟咎也。"},{"pos":"九二","ci":"遇主于巷，无咎。","xiang":"遇主于巷，未失道也。"},{"pos":"六三","ci":"见舆曳，其牛掣，其人天且劓，无初有终。","xiang":"见舆曳，位不当也。无初有终，遇刚也。"},{"pos":"九四","ci":"睽孤，遇元夫，交孚，厉无咎。","xiang":"交孚无咎，志行也。"},{"pos":"六五","ci":"悔亡，厥宗噬肤，往何咎。","xiang":"厥宗噬肤，往有庆也。"},{"pos":"上九","ci":"睽孤，见豕负涂，载鬼一车，先张之弧，后说之弧，匪寇婚媾，往遇雨则吉。","xiang":"遇雨之吉，群疑亡也。"}],"hu":63,"cuo":39,"zong":37},{"id":39,"name":"蹇","fullName":"水山蹇","gong":"兑宫","bin":"001010","upper":"坎","lower":"艮","guaCi":"利西南，不利东北；利见大人，贞吉。","tuan":"蹇，难也，险在前也。见险而能止，知矣哉！蹇利西南，往得中也；不利东北，其道穷也。利见大人，往有功也。当位贞吉，以正邦也。蹇之时用大矣哉！","xiang":"山上有水，蹇；君子以反身修德。","yao":[{"pos":"初六","ci":"往蹇，来誉。","xiang":"往蹇来誉，宜待也。"},{"pos":"六二","ci":"王臣蹇蹇，匪躬之故。","xiang":"王臣蹇蹇，终无尤也。"},{"pos":"九三","ci":"往蹇来反。","xiang":"往蹇来反，内喜之也。"},{"pos":"六四","ci":"往蹇来连。","xiang":"往蹇来连，当位实也。"},{"pos":"九五","ci":"大蹇朋来。","xiang":"大蹇朋来，以中节也。"},{"pos":"上六","ci":"往蹇来硕，吉；利见大人。","xiang":"往蹇来硕，志在内也。利见大人，以从贵也。"}],"hu":64,"cuo":38,"zong":40},{"id":40,"name":"解","fullName":"雷水解","gong":"震宫","bin":"010100","upper":"震","lower":"坎","guaCi":"利西南，无所往，其来复吉。有攸往，夙吉。","tuan":"解，险以动，动而免乎险，解。解利西南，往得众也。其来复吉，乃得中也。有攸往夙吉，往有功也。天地解，而雷雨作，雷雨作，而百果草木皆甲坼，解之时义大矣哉！象曰：雷雨作，解；君子以赦过宥罪。","xiang":"雷雨作，解；君子以赦过宥罪。","yao":[{"pos":"初六","ci":"无咎。","xiang":"刚柔之际，义无咎也。"},{"pos":"九二","ci":"田获三狐，得黄矢，贞吉。","xiang":"九二贞吉，得中道也。"},{"pos":"六三","ci":"负且乘，致寇至，贞吝。","xiang":"负且乘，亦可丑也，自我致戎，又谁咎也。"},{"pos":"九四","ci":"解而拇，朋至斯孚。","xiang":"解而拇，未当位也。"},{"pos":"六五","ci":"君子维有解，吉；有孚于小人。","xiang":"君子有解，小人退也。"},{"pos":"上六","ci":"公用射隼，于高墉之上，获之，无不利。","xiang":"公用射隼，以解悖也。"}],"hu":63,"cuo":37,"zong":39},{"id":41,"name":"损","fullName":"山泽损","gong":"艮宫","bin":"110001","upper":"艮","lower":"兑","guaCi":"有孚，元吉，无咎，可贞，利有攸往？曷之用，二簋可用享。","tuan":"损，损下益上，其道上行。损而有孚，元吉，无咎，可贞，利有攸往。曷之用？二簋可用享；二簋应有时。损刚益柔有时，损益盈虚，与时偕行。","xiang":"山下有泽，损；君子以惩忿窒欲。","yao":[{"pos":"初九","ci":"已事遄往，无咎，酌损之。","xiang":"已事遄往，尚合志也。"},{"pos":"九二","ci":"利贞，征凶，弗损益之。","xiang":"九二利贞，中以为志也。"},{"pos":"六三","ci":"三人行，则损一人；一人行，则得其友。","xiang":"一人行，三则疑也。"},{"pos":"六四","ci":"损其疾，使遄有喜，无咎。","xiang":"损其疾，亦可喜也。"},{"pos":"六五","ci":"或益之，十朋之龟弗克违，元吉。","xiang":"六五元吉，自上佑也。"},{"pos":"上九","ci":"弗损益之，无咎，贞吉，利有攸往，得臣无家。","xiang":"弗损益之，大得志也。"}],"hu":24,"cuo":31,"zong":42},{"id":42,"name":"益","fullName":"风雷益","gong":"巽宫","bin":"100011","upper":"巽","lower":"震","guaCi":"利有攸往，利涉大川。","tuan":"益，损上益下，民说无疆，自上下下，其道大光。利有攸往，中正有庆。利涉大川，木道乃行。益动而巽，日进无疆。天施地生，其益无方。凡益之道，与时偕行。","xiang":"风雷，益；君子以见善则迁，有过则改。","yao":[{"pos":"初九","ci":"利用为大作，元吉，无咎。","xiang":"元吉无咎，下不厚事也。"},{"pos":"六二","ci":"或益之，十朋之龟弗克违，永贞吉。王用享于帝，吉。","xiang":"或益之，自外来也。"},{"pos":"六三","ci":"益之用凶事，无咎。有孚中行，告公用圭。","xiang":"益用凶事，固有之也。"},{"pos":"六四","ci":"中行，告公从。利用为依迁国。","xiang":"告公从，以益志也。"},{"pos":"九五","ci":"有孚惠心，勿问元吉。有孚惠我德。","xiang":"有孚惠心，勿问之矣。惠我德，大得志也。"},{"pos":"上九","ci":"莫益之，或击之，立心勿恒，凶。","xiang":"莫益之，偏辞也。或击之，自外来也。"}],"hu":23,"cuo":32,"zong":41},{"id":43,"name":"夬","fullName":"泽天夬","gong":"坤宫","bin":"111110","upper":"兑","lower":"乾","guaCi":"扬于王庭，孚号，有厉，告自邑，不利即戎，利有攸往。","tuan":"夬，决也，刚决柔也。健而说，决而和，扬于王庭，柔乘五刚也。孚号有厉，其危乃光也。告自邑，不利即戎，所尚乃穷也。利有攸往，刚长乃终也。","xiang":"泽上于天，夬；君子以施禄及下，居德则忌。","yao":[{"pos":"初九","ci":"壮于前趾，往不胜为咎。","xiang":"不胜而往，咎也。"},{"pos":"九二","ci":"惕号，莫夜有戎，勿恤。","xiang":"莫夜有戎，得中道也。"},{"pos":"九三","ci":"壮于頄，有凶。君子夬夬独行，遇雨若濡，有愠无咎。","xiang":"君子夬夬，终无咎也。"},{"pos":"九四","ci":"臀无肤，其行次且。牵羊悔亡，闻言不信。","xiang":"其行次且，位不当也。闻言不信，聪不明也。"},{"pos":"九五","ci":"苋陆夬夬，中行无咎。","xiang":"中行无咎，中未光也。"},{"pos":"上六","ci":"无号，终有凶。","xiang":"无号之凶，终不可长也。"}],"hu":1,"cuo":23,"zong":44},{"id":44,"name":"姤","fullName":"天风姤","gong":"乾宫","bin":"011111","upper":"乾","lower":"巽","guaCi":"女壮，勿用取女。","tuan":"姤，遇也，柔遇刚也。勿用取女，不可与长也。天地相遇，品物咸章也。刚遇中正，天下大行也。姤之时义大矣哉！","xiang":"天下有风，姤；后以施命诰四方。","yao":[{"pos":"初六","ci":"系于金柅，贞吉；有攸往，见凶，羸豕孚蹢躅。","xiang":"系于金柅，柔道牵也。"},{"pos":"九二","ci":"包有鱼，无咎，不利宾。","xiang":"包有鱼，义不及宾也。"},{"pos":"九三","ci":"臀无肤，其行次且，厉，无大咎。","xiang":"其行次且，行未牵也。"},{"pos":"九四","ci":"包无鱼，起凶。","xiang":"无鱼之凶，远民也。"},{"pos":"九五","ci":"以杞包瓜，含章，有陨自天。","xiang":"九五含章，中正也。有陨自天，志不舍命也。"},{"pos":"上九","ci":"姤其角，吝，无咎。","xiang":"姤其角，上穷吝也。"}],"hu":1,"cuo":24,"zong":43},{"id":45,"name":"萃","fullName":"泽地萃","gong":"兑宫","bin":"000110","upper":"兑","lower":"坤","guaCi":"亨。王假有庙，利见大人，亨，利贞。用大牲吉，利有攸往。","tuan":"萃，聚也；顺以说，刚中而应，故聚也。王假有庙，致孝享也。利见大人亨，聚以正也。用大牲吉，利有攸往，顺天命也。观其所聚，而天地万物之情可见矣。","xiang":"泽上於地，萃；君子以除戎器，戒不虞。","yao":[{"pos":"初六","ci":"有孚不终，乃乱乃萃，若号一握为笑，勿恤，往无咎。","xiang":"乃乱乃萃，其志乱也。"},{"pos":"六二","ci":"引吉，无咎，孚乃利用禴。","xiang":"引吉无咎，中未变也。"},{"pos":"六三","ci":"萃如，嗟如，无攸利，往无咎，小吝。","xiang":"往无咎，上巽也。"},{"pos":"九四","ci":"大吉，无咎。","xiang":"大吉无咎，位不当也。"},{"pos":"九五","ci":"萃有位，无咎。匪孚，元永贞，悔亡。","xiang":"萃有位，志未光也。"},{"pos":"上六","ci":"赍咨涕洟，无咎。","xiang":"赍咨涕洟，未安上也。"}],"hu":53,"cuo":26,"zong":46},{"id":46,"name":"升","fullName":"地风升","gong":"震宫","bin":"011000","upper":"坤","lower":"巽","guaCi":"元亨，用见大人，勿恤，南征吉。","tuan":"柔以时升，巽而顺，刚中而应，是以大亨。用见大人，勿恤；有庆也。南征吉，志行也。","xiang":"地中生木，升；君子以顺德，积小以高大。","yao":[{"pos":"初六","ci":"允升，大吉。","xiang":"允升大吉，上合志也。"},{"pos":"九二","ci":"孚乃利用禴，无咎。","xiang":"九二之孚，有喜也。"},{"pos":"九三","ci":"升虚邑。","xiang":"升虚邑，无所疑也。"},{"pos":"六四","ci":"王用亨于岐山，吉无咎。","xiang":"王用亨于岐山，顺事也。"},{"pos":"六五","ci":"贞吉，升阶。","xiang":"贞吉升阶，大得志也。"},{"pos":"上六","ci":"冥升，利于不息之贞。","xiang":"冥升在上，消不富也。"}],"hu":54,"cuo":25,"zong":45},{"id":47,"name":"困","fullName":"泽水困","gong":"兑宫","bin":"010110","upper":"兑","lower":"坎","guaCi":"亨，贞，大人吉，无咎，有言不信。","tuan":"困，刚掩也。险以说，困而不失其所，亨；其唯君子乎？贞大人吉，以刚中也。有言不信，尚口乃穷也。","xiang":"泽无水，困；君子以致命遂志。","yao":[{"pos":"初六","ci":"臀困于株木，入于幽谷，三岁不觌。","xiang":"入于幽谷，幽不明也。"},{"pos":"九二","ci":"困于酒食，朱绂方来，利用享祀；征凶，无咎。","xiang":"困于酒食，中有庆也。"},{"pos":"六三","ci":"困于石，据于蒺藜，入于其宫，不见其妻，凶。","xiang":"据于蒺藜，乘刚也。入于其宫，不见其妻，不祥也。"},{"pos":"九四","ci":"来徐徐，困于金车，吝，有终。","xiang":"来徐徐，志在下也。虽不当位，有与也。"},{"pos":"九五","ci":"劓刖，困于赤绂，乃徐有说，利用祭祀。","xiang":"劓刖，志未得也。乃徐有说，以中直也。利用祭祀，受福也。"},{"pos":"上六","ci":"困于葛藟，于臲卼，曰动悔，有悔。征吉。","xiang":"困于葛藟，未当也。动悔，有悔吉，行也。"}],"hu":37,"cuo":22,"zong":48},{"id":48,"name":"井","fullName":"水风井","gong":"震宫","bin":"011010","upper":"坎","lower":"巽","guaCi":"改邑不改井，无丧无得，往来井井。汔至，亦未繘井，羸其瓶，凶。","tuan":"巽乎水而上水，井；井养而不穷也。改邑不改井，乃以刚中也。汔至亦未繘井，未有功也。羸其瓶，是以凶也。","xiang":"木上有水，井；君子以劳民劝相。","yao":[{"pos":"初六","ci":"井泥不食，旧井无禽。","xiang":"井泥不食，下也。旧井无禽，时舍也。"},{"pos":"九二","ci":"井谷射鲋，瓮敝漏。","xiang":"井谷射鲋，无与也。"},{"pos":"九三","ci":"井渫不食，为我心恻；可用汲，王明，并受其福。","xiang":"井渫不食，行恻也。求王明，受福也。"},{"pos":"六四","ci":"井甃，无咎。","xiang":"井甃无咎，修井也。"},{"pos":"九五","ci":"井冽，寒泉食。","xiang":"寒泉之食，中正也。"},{"pos":"上六","ci":"井收勿幕，有孚元吉。","xiang":"元吉在上，大成也。"}],"hu":38,"cuo":21,"zong":47},{"id":49,"name":"革","fullName":"泽火革","gong":"坎宫","bin":"101110","upper":"兑","lower":"离","guaCi":"己日乃孚，元亨利贞，悔亡。","tuan":"革，水火相息，二女同居，其志不相得，曰革。己日乃孚；革而信也。文明以说，大亨以正，革而当，其悔乃亡。天地革而四时成，汤武革命，顺乎天而应乎人，革之时义大矣哉！","xiang":"泽中有火，革；君子以治历明时。","yao":[{"pos":"初九","ci":"巩用黄牛之革。","xiang":"巩用黄牛，不可以有为也。"},{"pos":"六二","ci":"己日乃革之，征吉，无咎。","xiang":"己日革之，行有嘉也。"},{"pos":"九三","ci":"征凶，贞厉，革言三就，有孚。","xiang":"革言三就，又何之矣。"},{"pos":"九四","ci":"悔亡，有孚改命，吉。","xiang":"改命之吉，信志也。"},{"pos":"九五","ci":"大人虎变，未占有孚。","xiang":"大人虎变，其文炳也。"},{"pos":"上六","ci":"君子豹变，小人革面，征凶，居贞吉。","xiang":"君子豹变，其文蔚也。小人革面，顺以从君也。"}],"hu":44,"cuo":4,"zong":50},{"id":50,"name":"鼎","fullName":"火风鼎","gong":"离宫","bin":"011101","upper":"离","lower":"巽","guaCi":"元吉，亨。","tuan":"鼎，象也。以木巽火，亨饪也。圣人亨以享上帝，而大亨以养圣贤。巽而耳目聪明，柔进而上行，得中而应乎刚，是以元亨。","xiang":"木上有火，鼎；君子以正位凝命。","yao":[{"pos":"初六","ci":"鼎颠趾，利出否，得妾以其子，无咎。","xiang":"鼎颠趾，未悖也。利出否，以从贵也。"},{"pos":"九二","ci":"鼎有实，我仇有疾，不我能即，吉。","xiang":"鼎有实，慎所之也。我仇有疾，终无尤也。"},{"pos":"九三","ci":"鼎耳革，其行塞，雉膏不食，方雨亏悔，终吉。","xiang":"鼎耳革，失其义也。"},{"pos":"九四","ci":"鼎折足，覆公餗，其形渥，凶。","xiang":"覆公餗，信如何也。"},{"pos":"六五","ci":"鼎黄耳金铉，利贞。","xiang":"鼎黄耳，中以为实也。"},{"pos":"上九","ci":"鼎玉铉，大吉，无不利。","xiang":"玉铉在上，刚柔节也。"}],"hu":43,"cuo":3,"zong":49},{"id":51,"name":"震","fullName":"震为雷","gong":"震宫","bin":"100100","upper":"震","lower":"震","guaCi":"亨。震来虩虩，笑言哑哑。震惊百里，不丧匕鬯。","tuan":"震，亨。震来虩虩，恐致福也。笑言哑哑，后有则也。震惊百里，惊远而惧迩也。出可以守宗庙社稷，以为祭主也。","xiang":"洊雷，震；君子以恐惧修身。","yao":[{"pos":"初九","ci":"震来虩虩，后笑言哑哑，吉。","xiang":"震来虩，恐致福也。笑言哑哑，后有则也。"},{"pos":"六二","ci":"震来厉，亿丧贝，跻于九陵，勿逐，七日得。","xiang":"震来厉，乘刚也。"},{"pos":"六三","ci":"震苏苏，震行无眚。","xiang":"震苏苏，位不当也。"},{"pos":"九四","ci":"震遂泥。","xiang":"震遂泥，未光也。"},{"pos":"六五","ci":"震往来厉，亿无丧，有事。","xiang":"震往来厉，危行也。其事在中，大无丧也。"},{"pos":"上六","ci":"震索索，视矍矍，征凶。震不于其躬，于其邻，无咎。婚媾有言。","xiang":"震索索，未得中也。虽凶无咎，畏邻戒也。"}],"hu":39,"cuo":57,"zong":52},{"id":52,"name":"艮","fullName":"艮为山","gong":"艮宫","bin":"001001","upper":"艮","lower":"艮","guaCi":"艮其背，不获其身，行其庭，不见其人，无咎。","tuan":"艮，止也。时止则止，时行则行，动静不失其时，其道光明。艮其止，止其所也。上下敌应，不相与也。是以不获其身，行其庭不见其人，无咎也。","xiang":"兼山，艮；君子以思不出其位。","yao":[{"pos":"初六","ci":"艮其趾，无咎，利永贞。","xiang":"艮其趾，未失正也。"},{"pos":"六二","ci":"艮其腓，不拯其随，其心不快。","xiang":"不拯其随，未退听也。"},{"pos":"九三","ci":"艮其限，列其夤，厉薰心。","xiang":"艮其限，危薰心也。"},{"pos":"六四","ci":"艮其身，无咎。","xiang":"艮其身，止诸躬也。"},{"pos":"六五","ci":"艮其辅，言有序，悔亡。","xiang":"艮其辅，以中正也。"},{"pos":"上九","ci":"敦艮，吉。","xiang":"敦艮之吉，以厚终也。"}],"hu":40,"cuo":58,"zong":51},{"id":53,"name":"渐","fullName":"风山渐","gong":"艮宫","bin":"001011","upper":"巽","lower":"艮","guaCi":"女归吉，利贞。","tuan":"渐之进也，女归吉也。进得位，往有功也。进以正，可以正邦也。其位刚，得中也。止而巽，动不穷也。","xiang":"山上有木，渐；君子以居贤德，善俗。","yao":[{"pos":"初六","ci":"鸿渐于干，小子厉，有言，无咎。","xiang":"小子之厉，义无咎也。"},{"pos":"六二","ci":"鸿渐于磐，饮食衎衎，吉。","xiang":"饮食衎衎，不素饱也。"},{"pos":"九三","ci":"鸿渐于陆，夫征不复，妇孕不育，凶；利御寇。","xiang":"夫征不复，离群丑也。妇孕不育，失其道也。利用御寇，顺相保也。"},{"pos":"六四","ci":"鸿渐于木，或得其桷，无咎。","xiang":"或得其桷，顺以巽也。"},{"pos":"九五","ci":"鸿渐于陵，妇三岁不孕，终莫之胜，吉。","xiang":"终莫之胜，吉；得所愿也。"},{"pos":"上九","ci":"鸿渐于陆，其羽可用为仪，吉。","xiang":"其羽可用为仪，吉；不可乱也。"}],"hu":64,"cuo":54,"zong":54},{"id":54,"name":"归妹","fullName":"雷泽归妹","gong":"兑宫","bin":"110100","upper":"震","lower":"兑","guaCi":"征凶，无攸利。","tuan":"归妹，天地之大义也。天地不交，而万物不兴，归妹人之终始也。说以动，所归妹也。征凶，位不当也。无攸利，柔乘刚也。","xiang":"泽上有雷，归妹；君子以永终知敝。","yao":[{"pos":"初九","ci":"归妹以娣，跛能履，征吉。","xiang":"归妹以娣，以恒也。跛能履吉，相承也。"},{"pos":"九二","ci":"眇能视，利幽人之贞。","xiang":"利幽人之贞，未变常也。"},{"pos":"六三","ci":"归妹以须，反归以娣。","xiang":"归妹以须，未当也。"},{"pos":"九四","ci":"归妹愆期，迟归有时。","xiang":"愆期之志，有待而行也。"},{"pos":"六五","ci":"帝乙归妹，其君之袂，不如其娣之袂良，月几望，吉。","xiang":"帝乙归妹，不如其娣之袂良也。其位在中，以贵行也。"},{"pos":"上六","ci":"女承筐，无实；士刲羊，无血。无攸利。","xiang":"上六无实，承虚筐也。"}],"hu":63,"cuo":53,"zong":53},{"id":55,"name":"丰","fullName":"雷火丰","gong":"坎宫","bin":"101100","upper":"震","lower":"离","guaCi":"亨，王假之，勿忧，宜日中。","tuan":"丰，大也。明以动，故丰。王假之，尚大也。勿忧宜日中，宜照天下也。日中则昃，月盈则食，天地盈虚，与时消息，而况人於人乎？况於鬼神乎？","xiang":"雷电皆至，丰；君子以折狱致刑。","yao":[{"pos":"初九","ci":"遇其配主，虽旬无咎，往有尚。","xiang":"虽旬无咎，过旬灾也。"},{"pos":"六二","ci":"丰其蔀，日中见斗，往得疑疾，有孚发若，吉。","xiang":"有孚发若，信以发志也。"},{"pos":"九三","ci":"丰其沛，日中见沬，折其右肱，无咎。","xiang":"丰其沛，不可大事也。折其右肱，终不可用也。"},{"pos":"九四","ci":"丰其蔀，日中见斗，遇其夷主，吉。","xiang":"丰其蔀，位不当也。日中见斗，幽不明也。遇其夷主，吉；行也。"},{"pos":"六五","ci":"来章，有庆誉，吉。","xiang":"六五之吉，有庆也。"},{"pos":"上六","ci":"丰其屋，蔀其家，窥其户，阒其无人，三岁不觌，凶。","xiang":"丰其屋，天际翔也。窥其户，闃其无人，自藏也。"}],"hu":28,"cuo":59,"zong":56},{"id":56,"name":"旅","fullName":"火山旅","gong":"离宫","bin":"001101","upper":"离","lower":"艮","guaCi":"小亨，旅贞吉。","tuan":"旅，小亨，柔得中乎外，而顺乎刚，止而丽乎明，是以小亨，旅贞吉也。旅之时义大矣哉！","xiang":"山上有火，旅；君子以明慎用刑，而不留狱。","yao":[{"pos":"初六","ci":"旅琐琐，斯其所取灾。","xiang":"旅琐琐，志穷灾也。"},{"pos":"六二","ci":"旅即次，怀其资，得童仆贞。","xiang":"得童仆贞，终无尤也。"},{"pos":"九三","ci":"旅焚其次，丧其童仆，贞厉。","xiang":"旅焚其次，亦以伤矣。以旅与下，其义丧也。"},{"pos":"九四","ci":"旅于处，得其资斧，我心不快。","xiang":"旅于处，未得位也。得其资斧，心未快也。"},{"pos":"六五","ci":"射雉一矢亡，终以誉命。","xiang":"终以誉命，上逮也。"},{"pos":"上九","ci":"鸟焚其巢，旅人先笑后号咷。丧牛于易，凶。","xiang":"以旅在上，其义焚也。丧牛于易，终莫之闻也。"}],"hu":28,"cuo":60,"zong":55},{"id":57,"name":"巽","fullName":"巽为风","gong":"巽宫","bin":"011011","upper":"巽","lower":"巽","guaCi":"小亨，利有攸往，利见大人。","tuan":"重巽以申命，刚巽乎中正而志行。柔皆顺乎刚，是以小亨，利有攸往，利见大人。","xiang":"随风，巽；君子以申命行事。","yao":[{"pos":"初六","ci":"进退，利武人之贞。","xiang":"进退，志疑也。利武人之贞，志治也。"},{"pos":"九二","ci":"巽在床下，用史巫纷若，吉，无咎。","xiang":"纷若之吉，得中也。"},{"pos":"九三","ci":"频巽，吝。","xiang":"频巽之吝，志穷也。"},{"pos":"六四","ci":"悔亡，田获三品。","xiang":"田获三品，有功也。"},{"pos":"九五","ci":"贞吉悔亡，无不利。无初有终，先庚三日，后庚三日，吉。","xiang":"九五之吉，位正中也。"},{"pos":"上九","ci":"巽在床下，丧其资斧，贞凶。","xiang":"巽在牀下，上穷也。丧其资斧，正乎凶也。"}],"hu":38,"cuo":51,"zong":58},{"id":58,"name":"兑","fullName":"兑为泽","gong":"兑宫","bin":"110110","upper":"兑","lower":"兑","guaCi":"亨，利贞。","tuan":"兑，说也。刚中而柔外，说以利贞，是以顺乎天，而应乎人。说以先民，民忘其劳；说以犯难，民忘其死；说之大，民劝矣哉！","xiang":"丽泽，兑；君子以朋友讲习。","yao":[{"pos":"初九","ci":"和兑，吉。","xiang":"和兑之吉，行未疑也。"},{"pos":"九二","ci":"孚兑，吉，悔亡。","xiang":"孚兑之吉，信志也。"},{"pos":"六三","ci":"来兑，凶。","xiang":"来兑之凶，位不当也。"},{"pos":"九四","ci":"商兑，未宁，介疾有喜。","xiang":"九四之喜，有庆也。"},{"pos":"九五","ci":"孚于剥，有厉。","xiang":"孚于剥，位正当也。"},{"pos":"上六","ci":"引兑。","xiang":"上六引兑，未光也。"}],"hu":37,"cuo":52,"zong":57},{"id":59,"name":"涣","fullName":"风水涣","gong":"离宫","bin":"010011","upper":"巽","lower":"坎","guaCi":"亨。王假有庙，利涉大川，利贞。","tuan":"涣，亨。刚来而不穷，柔得位乎外而上同。王假有庙，王乃在中也。利涉大川，乘木有功也。","xiang":"风行水上，涣；先王以享于帝立庙。","yao":[{"pos":"初六","ci":"用拯马壮，吉。","xiang":"初六之吉，顺也。"},{"pos":"九二","ci":"涣奔其机，悔亡。","xiang":"涣奔其机，得愿也。"},{"pos":"六三","ci":"涣其躬，无悔。","xiang":"涣其躬，志在外也。"},{"pos":"六四","ci":"涣其群，元吉。涣有丘，匪夷所思。","xiang":"涣其群，元吉；光大也。"},{"pos":"九五","ci":"涣汗其大号，涣王居，无咎。","xiang":"王居无咎，正位也。"},{"pos":"上九","ci":"涣其血，去逖出，无咎。","xiang":"涣其血，远害也。"}],"hu":27,"cuo":55,"zong":60},{"id":60,"name":"节","fullName":"水泽节","gong":"坎宫","bin":"110010","upper":"坎","lower":"兑","guaCi":"亨。苦节不可贞。","tuan":"节，亨，刚柔分，而刚得中。苦节不可贞，其道穷也。说以行险，当位以节，中正以通。天地节而四时成，节以制度，不伤财，不害民。","xiang":"泽上有水，节；君子以制数度，议德行。","yao":[{"pos":"初九","ci":"不出户庭，无咎。","xiang":"不出户庭，知通塞也。"},{"pos":"九二","ci":"不出门庭，凶。","xiang":"不出门庭，失时极也。"},{"pos":"六三","ci":"不节若，则嗟若，无咎。","xiang":"不节之嗟，又谁咎也。"},{"pos":"六四","ci":"安节，亨。","xiang":"安节之亨，承上道也。"},{"pos":"九五","ci":"甘节，吉；往有尚。","xiang":"甘节之吉，居位中也。"},{"pos":"上六","ci":"苦节，贞凶，悔亡。","xiang":"苦节贞凶，其道穷也。"}],"hu":27,"cuo":56,"zong":59},{"id":61,"name":"中孚","fullName":"风泽中孚","gong":"艮宫","bin":"110011","upper":"巽","lower":"兑","guaCi":"豚鱼吉，利涉大川，利贞。","tuan":"中孚，柔在内而刚得中。说而巽，孚，乃化邦也。豚鱼吉，信及豚鱼也。利涉大川，乘木舟虚也。中孚以利贞，乃应乎天也。","xiang":"泽上有风，中孚；君子以议狱缓死。","yao":[{"pos":"初九","ci":"虞吉，有他不燕。","xiang":"初九虞吉，志未变也。"},{"pos":"九二","ci":"鸣鹤在阴，其子和之，我有好爵，吾与尔靡之。","xiang":"其子和之，中心愿也。"},{"pos":"六三","ci":"得敌，或鼓或罢，或泣或歌。","xiang":"可鼓或罢，位不当也。"},{"pos":"六四","ci":"月几望，马匹亡，无咎。","xiang":"马匹亡，绝类上也。"},{"pos":"九五","ci":"有孚挛如，无咎。","xiang":"有孚挛如，位正当也。"},{"pos":"上九","ci":"翰音登于天，贞凶。","xiang":"翰音登于天，何可长也。"}],"hu":27,"cuo":62,"zong":61},{"id":62,"name":"小过","fullName":"雷山小过","gong":"兑宫","bin":"001100","upper":"震","lower":"艮","guaCi":"亨，利贞，可小事，不可大事。飞鸟遗之音，不宜上宜下，大吉。","tuan":"小过，小者过而亨也。过以利贞，与时行也。柔得中，是以小事吉也。刚失位而不中，是以不可大事也。有飞鸟之象焉，有飞鸟遗之音，不宜上宜下，大吉；上逆而下顺也。","xiang":"山上有雷，小过；君子以行过乎恭，丧过乎哀，用过乎俭。","yao":[{"pos":"初六","ci":"飞鸟以凶。","xiang":"飞鸟以凶，不可如何也。"},{"pos":"六二","ci":"过其祖，遇其妣；不及其君，遇其臣；无咎。","xiang":"不及其君，臣不可过也。"},{"pos":"九三","ci":"弗过防之，从或戕之，凶。","xiang":"从或戕之，凶如何也。"},{"pos":"九四","ci":"无咎，弗过遇之。往厉必戒，勿用永贞。","xiang":"弗过遇之，位不当也。往厉必戒，终不可长也。"},{"pos":"六五","ci":"密云不雨，自我西郊，公弋取彼在穴。","xiang":"密云不雨，已上也。"},{"pos":"上六","ci":"弗遇过之，飞鸟离之，凶，是谓灾眚。","xiang":"弗遇过之，已亢也。"}],"hu":28,"cuo":61,"zong":62},{"id":63,"name":"既济","fullName":"水火既济","gong":"坎宫","bin":"101010","upper":"坎","lower":"离","guaCi":"亨，小利贞，初吉终乱。","tuan":"既济，亨，小者亨也。利贞，刚柔正而位当也。初吉，柔得中也。终止则乱，其道穷也。","xiang":"水在火上，既济；君子以思患而预防之。","yao":[{"pos":"初九","ci":"曳其轮，濡其尾，无咎。","xiang":"曳其轮，义无咎也。"},{"pos":"六二","ci":"妇丧其茀，勿逐，七日得。","xiang":"七日得，以中道也。"},{"pos":"九三","ci":"高宗伐鬼方，三年克之，小人勿用。","xiang":"三年克之，惫也。"},{"pos":"六四","ci":"繻有衣袽，终日戒。","xiang":"终日戒，有所疑也。"},{"pos":"九五","ci":"东邻杀牛，不如西邻之禴祭，实受其福。","xiang":"东邻杀牛，不如西邻之时也；实受其福，吉大来也。"},{"pos":"上六","ci":"濡其首，厉。","xiang":"濡其首厉，何可久也。"}],"hu":64,"cuo":64,"zong":64},{"id":64,"name":"未济","fullName":"火水未济","gong":"离宫","bin":"010101","upper":"离","lower":"坎","guaCi":"亨，小狐汔济，濡其尾，无攸利。","tuan":"未济，亨；柔得中也。小狐汔济，未出中也。濡其尾，无攸利；不续终也。虽不当位，刚柔应也。","xiang":"火在水上，未济；君子以慎辨物居方。","yao":[{"pos":"初六","ci":"濡其尾，吝。","xiang":"濡其尾，亦不知极也。"},{"pos":"九二","ci":"曳其轮，贞吉。","xiang":"九二贞吉，中以行正也。"},{"pos":"六三","ci":"未济，征凶，利涉大川。","xiang":"未济征凶，位不当也。"},{"pos":"九四","ci":"贞吉，悔亡，震用伐鬼方，三年有赏于大国。","xiang":"贞吉悔亡，志行也。"},{"pos":"六五","ci":"贞吉，无悔，君子之光，有孚，吉。","xiang":"君子之光，其晖吉也。"},{"pos":"上九","ci":"有孚于饮酒，无咎，濡其首，有孚失是。","xiang":"饮酒濡首，亦不知节也。"}],"hu":63,"cuo":63,"zong":63}];
+</script>
+<script>
+/* =========================================================
+   干支 / 历法
+   ========================================================= */
+const GAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+const ZHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const ZHI_WX = {子:'水',丑:'土',寅:'木',卯:'木',辰:'土',巳:'火',午:'火',未:'土',申:'金',酉:'金',戌:'土',亥:'水'};
+const WX_SHENG = {木:'火',火:'土',土:'金',金:'水',水:'木'};   // A 生 B
+const WX_KE    = {木:'土',土:'水',水:'火',火:'金',金:'木'};   // A 克 B
+
+const GONG = {
+  乾:['乾','姤','遁','否','观','剥','晋','大有'],
+  兑:['兑','困','萃','咸','蹇','谦','小过','归妹'],
+  离:['离','旅','鼎','未济','蒙','涣','讼','同人'],
+  震:['震','豫','解','恒','升','井','大过','随'],
+  巽:['巽','小畜','家人','益','无妄','噬嗑','颐','蛊'],
+  坎:['坎','节','屯','既济','革','丰','明夷','师'],
+  艮:['艮','贲','大畜','损','睽','履','中孚','渐'],
+  坤:['坤','复','临','泰','大壮','夬','需','比'],
+};
+const SHI_AT   = [6,1,2,3,4,5,4,3];
+const GONG_WX  = {乾:'金',兑:'金',离:'火',震:'木',巽:'木',坎:'水',艮:'土',坤:'土'};
+const NAJIA = {
+  乾:{in:['甲','子','寅','辰'], out:['壬','午','申','戌']},
+  震:{in:['庚','子','寅','辰'], out:['庚','午','申','戌']},
+  坎:{in:['戊','寅','辰','午'], out:['戊','申','戌','子']},
+  艮:{in:['丙','辰','午','申'], out:['丙','戌','子','寅']},
+  巽:{in:['辛','丑','亥','酉'], out:['辛','未','巳','卯']},
+  离:{in:['己','卯','丑','亥'], out:['己','酉','未','巳']},
+  兑:{in:['丁','巳','卯','丑'], out:['丁','亥','酉','未']},
+  坤:{in:['乙','未','巳','卯'], out:['癸','丑','亥','酉']},
+};
+const LIUSHEN = ['青龙','朱雀','勾陈','螣蛇','白虎','玄武'];
+const LS_START = dg => ({甲:0,乙:0,丙:1,丁:1,戊:2,己:3,庚:4,辛:4,壬:5,癸:5})[dg];
+const JIN = {寅:'卯',巳:'午',申:'酉',亥:'子',丑:'辰',辰:'未',未:'戌',戌:'丑'};
+
+/* 卦名 → 索引 */
+const BY_NAME = {}, BY_BIN = {};
+HEX.forEach(h => { BY_NAME[h.name] = h; BY_BIN[h.bin] = h; });
+
+function gongOf(name){
+  for (const g in GONG){
+    const i = GONG[g].indexOf(name);
+    if (i >= 0) return {gong:g, wx:GONG_WX[g], idx:i, shi:SHI_AT[i]};
+  }
+  return null;
+}
+
+/* ---- 太阳黄经（Meeus 低精度，误差 < 0.01°） ---- */
+function sunLongitude(jd){
+  const T = (jd - 2451545.0) / 36525;
+  const L0 = 280.46646 + 36000.76983*T + 0.0003032*T*T;
+  const M  = 357.52911 + 35999.05029*T - 0.0001537*T*T;
+  const Mr = M*Math.PI/180;
+  const C  = (1.914602 - 0.004817*T - 0.000014*T*T)*Math.sin(Mr)
+           + (0.019993 - 0.000101*T)*Math.sin(2*Mr)
+           + 0.000289*Math.sin(3*Mr);
+  const om = 125.04 - 1934.136*T;
+  const lam = L0 + C - 0.00569 - 0.00478*Math.sin(om*Math.PI/180);
+  return ((lam % 360) + 360) % 360;
+}
+function toJD(d){ return d.getTime()/86400000 + 2440587.5; }
+function seekDeg(year, target, m, day){
+  let jd = toJD(new Date(year, m-1, day, 12));
+  for (let i=0;i<10;i++){
+    const d = ((target - sunLongitude(jd) + 540) % 360) - 180;
+    if (Math.abs(d) < 1e-6) break;
+    jd += d * 365.2422 / 360;
+  }
+  return jd;
+}
+
+/* 月建：以节气（太阳黄经 15° 倍数）为界，立春 315° 起寅月 */
+const YUE_ZHI = ['寅','卯','辰','巳','午','未','申','酉','戌','亥','子','丑'];
+function monthZhi(d){
+  const lam = sunLongitude(toJD(d));
+  const a = ((lam - 315) % 360 + 360) % 360;
+  return YUE_ZHI[Math.floor(a/30)];
+}
+/* 年干支：立春换年 */
+function yearGZ(d){
+  const y = d.getFullYear();
+  const lc = seekDeg(y, 315, 2, 4);
+  const yy = toJD(d) >= lc ? y : y - 1;
+  const i = ((yy - 4) % 60 + 60) % 60;
+  return GAN[i%10] + ZHI[i%12];
+}
+/* 日干支：以 1970-01-01 为基准，偏移 17（经 1949-10-01 甲子日校验） */
+function dayGZ(d){
+  const days = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())/86400000);
+  const i = ((days + 17) % 60 + 60) % 60;
+  return GAN[i%10] + ZHI[i%12];
+}
+const XUN_KONG = ['戌亥','申酉','午未','辰巳','寅卯','子丑'];
+function xunKong(gz){
+  const gi = GAN.indexOf(gz[0]), zi = ZHI.indexOf(gz[1]);
+  let n = 0;
+  while (!(n%10===gi && n%12===zi)) n++;
+  const head = Math.floor(n/10)*10;          // 旬首在六十甲子中的序号
+  const used = new Set();
+  for (let k=0;k<10;k++) used.add(ZHI[(head+k)%12]);
+  const kong = ZHI.filter(z => !used.has(z));
+  return kong;
+}
+
+/* =========================================================
+   随机
+   ========================================================= */
+function randInt(n){                       // [0, n)
+  const b = new Uint32Array(1);
+  crypto.getRandomValues(b);
+  return b[0] % n;
+}
+/* 三钱：背=3 字=2，三背老阳9、二背少阴8、一背少阳7、三字老阴6 */
+function tossCoins(){
+  const coins = [0,1,2].map(() => randInt(2) ? 'back' : 'face');
+  const backs = coins.filter(c => c === 'back').length;
+  const v = [6,7,8,9][backs];              // 0背→6, 1背→7, 2背→8, 3背→9
+  return {coins, backs, v};
+}
+/* 大衍：三变成一爻 */
+function tossYarrow(){
+  let n = 49, steps = [];
+  for (let b=0;b<3;b++){
+    const a = 1 + randInt(Math.max(1, n-2));
+    const left = a, right = n - a - 1;
+    const lr = left % 4 || 4;
+    const rr = right % 4 || 4;
+    const gui = 1 + lr + rr;
+    steps.push({n, left, right:right+1, lr, rr, gui});
+    n = n - gui;
+  }
+  return {v: n/4, steps};
+}
+
+/* =========================================================
+   装卦
+   ========================================================= */
+function liuQin(gongWx, yaoWx){
+  if (gongWx === yaoWx) return '兄弟';
+  if (WX_SHENG[yaoWx] === gongWx) return '父母';
+  if (WX_SHENG[gongWx] === yaoWx) return '子孙';
+  if (WX_KE[gongWx] === yaoWx) return '妻财';
+  if (WX_KE[yaoWx] === gongWx) return '官鬼';
+  return '—';
+}
+function najiaOf(hex, pos){                 // pos 1..6
+  const tri = pos <= 3 ? hex.lower : hex.upper;
+  const tbl = pos <= 3 ? NAJIA[tri].in : NAJIA[tri].out;
+  return {gan:tbl[0], zhi:tbl[pos % 3 === 0 ? 3 : pos % 3]};
+}
+function wxOf(zhi){ return ZHI_WX[zhi]; }
+
+function buildCast(hex, lines, day){
+  const g = gongOf(hex.name);
+  const dgz = dayGZ(day);
+  const yue = monthZhi(day);
+  const kong = xunKong(dgz);
+  const ls0 = LS_START(dgz[0]);
+
+  const rows = [];
+  const present = new Set();
+  for (let p=1;p<=6;p++){
+    const {gan, zhi} = najiaOf(hex, p);
+    const wx = wxOf(zhi);
+    const lq = liuQin(g.wx, wx);
+    present.add(lq);
+    rows.push({
+      pos:p, gan, zhi, wx, lq,
+      liushen: LIUSHEN[(ls0 + p - 1) % 6],
+      isShi: p === g.shi,
+      isYing: p === ((g.shi + 2) % 6 + 1),
+      kong: kong.includes(zhi),
+      moving: lines[p-1].v === 6 || lines[p-1].v === 9,
+      v: lines[p-1].v,
+    });
+  }
+  /* 伏神：本宫首卦中，本卦所缺的六亲 */
+  const pure = BY_NAME[GONG[g.gong][0]];
+  for (let p=1;p<=6;p++){
+    const {gan, zhi} = najiaOf(pure, p);
+    const lq = liuQin(g.wx, wxOf(zhi));
+    if (!present.has(lq)){
+      rows[p-1].fu = {lq, gan, zhi};
+      present.add(lq);
+    }
+  }
+  /* 动爻所化 */
+  const changedHex = hex2(lines).changed;
+  rows.forEach(r => {
+    if (!r.moving) return;
+    const {gan, zhi} = najiaOf(changedHex, r.pos);
+    const wx = wxOf(zhi);
+    r.bian = {gan, zhi, wx, lq: liuQin(g.wx, wx)};   // 六亲仍以本卦卦宫为准
+    if (r.wx === wx){
+      if (JIN[r.zhi] === zhi) r.bian.note = '化进神';
+      else if (JIN[zhi] === r.zhi) r.bian.note = '化退神';
+      else r.bian.note = '化比和';
+    } else if (WX_SHENG[wx] === r.wx) r.bian.note = '化回头生';
+    else if (WX_KE[wx] === r.wx) r.bian.note = '化回头克';
+    else if (WX_SHENG[r.wx] === wx) r.bian.note = '化泄气';
+    else r.bian.note = '化耗身';
+  });
+  return {gong:g, dgz, yue, kong, rows};
+}
+function hex2(lines){
+  const bin = lines.map(l =>
+    (l.v === 7 || l.v === 9) ? '1' : '0'
+  ).join('');
+  const bin2 = lines.map(l =>
+    l.v === 6 ? '1' : (l.v === 9 ? '0' : (l.v === 7 ? '1' : '0'))
+  ).join('');
+  return {primary: BY_BIN[bin], changed: BY_BIN[bin2], bin, bin2};
+}
+
+/* 日月对爻的作用 */
+function relation(yaoWx, refWx){
+  if (yaoWx === refWx) return '比和';
+  if (WX_SHENG[refWx] === yaoWx) return '生';
+  if (WX_SHENG[yaoWx] === refWx) return '泄';
+  if (WX_KE[refWx] === yaoWx) return '克';
+  return '耗';
+}
+
+/* =========================================================
+   朱熹《易学启蒙·考变占》七例
+   ========================================================= */
+function zhuXi(mv, lines, pri, chg){
+  const n = mv.length;
+  const name = p => pri.yao[p-1].pos;
+  switch(n){
+    case 0:
+      return {rule:'六爻皆静', why:'六爻无一爻发动。事情还稳稳停在本卦的局面里，直接读本卦卦辞。',
+        read:[{hex:'pri', type:'guaCi', label:'本卦卦辞', main:true}]};
+    case 1: {
+      const p = mv[0];
+      return {rule:'一爻动', why:'只有一爻发动。古筮例（《左传》《国语》）绝大多数属此类，取这一动爻的爻辞。',
+        read:[{hex:'pri', type:'yao', p, label:'本卦 '+name(p)+' 爻辞', main:true}]};
+    }
+    case 2: {
+      const [a,b] = mv.slice().sort((x,y)=>x-y);
+      return {rule:'二爻动', why:'两爻发动。两爻爻辞并读，以位置在上的那一爻为主。朱子自注「经传无文，以例推之」。',
+        read:[
+          {hex:'pri', type:'yao', p:b, label:'本卦 '+name(b)+' 爻辞（主）', main:true},
+          {hex:'pri', type:'yao', p:a, label:'本卦 '+name(a)+' 爻辞（辅）'}
+        ]};
+    }
+    case 3: {
+      const lower = mv.includes(1);       // 初爻变属前十，主贞
+      return {rule:'三爻动', why:'三爻发动，局面正好一半在本卦、一半已到变卦。本卦卦辞与之卦卦辞并读。'
+        + (lower ? '初爻在变，属「前十卦主贞」，以本卦为主。' : '初爻不变，属「后十卦主悔」，以之卦为主。'),
+        read: lower
+          ? [{hex:'pri', type:'guaCi', label:'本卦卦辞（主）', main:true},
+             {hex:'chg', type:'guaCi', label:'之卦卦辞（辅）'}]
+          : [{hex:'chg', type:'guaCi', label:'之卦卦辞（主）', main:true},
+             {hex:'pri', type:'guaCi', label:'本卦卦辞（辅）'}]};
+    }
+    case 4: {
+      const still = [1,2,3,4,5,6].filter(p => !mv.includes(p));
+      const [a,b] = still;
+      return {rule:'四爻动', why:'四爻发动，局面已移到变卦。回头看之卦里两条没动的爻，以位置在下者为主。',
+        read:[
+          {hex:'chg', type:'yao', p:a, label:'之卦 '+chg.yao[a-1].pos+' 爻辞（主）', main:true},
+          {hex:'chg', type:'yao', p:b, label:'之卦 '+chg.yao[b-1].pos+' 爻辞（辅）'}
+        ]};
+    }
+    case 5: {
+      const still = [1,2,3,4,5,6].filter(p => !mv.includes(p))[0];
+      return {rule:'五爻动', why:'五爻发动，只剩一条没动。读之卦里那条唯一不变的爻辞。',
+        read:[{hex:'chg', type:'yao', p:still, label:'之卦 '+chg.yao[still-1].pos+' 爻辞', main:true}]};
+    }
+    default: {
+      if (pri.name === '乾')
+        return {rule:'六爻皆动 · 乾', why:'六爻全变。乾卦是例外，不读变卦，读「用九」。',
+          read:[{hex:'pri', type:'yong', label:'乾 · 用九', main:true}]};
+      if (pri.name === '坤')
+        return {rule:'六爻皆动 · 坤', why:'六爻全变。坤卦是例外，不读变卦，读「用六」。',
+          read:[{hex:'pri', type:'yong', label:'坤 · 用六', main:true}]};
+      return {rule:'六爻皆动', why:'六爻全变，局面整个翻过去了。读之卦卦辞（乾坤二卦另有「用」辞，此处不适用）。',
+        read:[{hex:'chg', type:'guaCi', label:'之卦卦辞', main:true}]};
+    }
+  }
+}
+
+/* =========================================================
+   知识库
+   ========================================================= */
+const TRI = {
+  乾:{s:'天', d:'刚健、不息。为父、为君、为首、为圆、为金。方位西北。'},
+  兑:{s:'泽', d:'喜悦、口舌、毁折。为少女、为口、为巫、为刚卤。方位正西。'},
+  离:{s:'火', d:'光明、附丽、文明。为中女、为目、为电、为甲胄、为戈兵。方位正南。'},
+  震:{s:'雷', d:'动、惊、奋起。为长男、为足、为龙、为大涂、为决躁。方位正东。'},
+  巽:{s:'风', d:'入、顺、无孔不入。为长女、为股、为木、为绳直、为进退。方位东南。'},
+  坎:{s:'水', d:'险陷、隐伏、流动。为中男、为耳、为沟渎、为盗、为心病。方位正北。'},
+  艮:{s:'山', d:'止、阻、静止。为少男、为手、为门阙、为果蔬、为阍寺。方位东北。'},
+  坤:{s:'地', d:'柔顺、承载、厚德。为母、为臣、为腹、为方、为土。方位西南。'},
+};
+
+const KNOW = {
+  yuanze:{t:'这个应用给什么、不给什么',g:'总则',d:
+    '<p><strong>给：</strong>本卦、变卦、动爻、互错综；卦辞爻辞原文；按朱熹变占规则标出该读哪一条；六爻装卦的全部参数——八宫、世应、纳甲、六亲、六神、月建、日辰、旬空、动变。</p>'+
+    '<p><strong>不给：</strong>吉凶断语、成败概率、行动建议、整句白话翻译。也<strong>不指定用神</strong>。</p>'+
+    '<p>原因很简单：一旦指定用神，就等于替你完成了「卦 → 你的事」这一步映射，而这一步正是你要自己做的。</p>'},
+  barnum:{t:'为什么要先写下判断标准',g:'总则',d:
+    '<p>卦爻辞高度多义。乾九三「君子终日乾乾，夕惕若」——焦虑的人读成警告，得意的人读成勉励，同一句话能对上任何一种处境。这叫巴纳姆效应。</p>'+
+    '<p>先写下「我的选项是什么、我怎么算好」，事后才有得核对。否则你只是在卦里找自己想听的那句。</p>'+
+    '<p>这不是玄学问题，是方法问题：<em>可证伪，才有信息量。</em></p>'},
+
+  'ben-gua':{t:'本卦',g:'卦象',d:
+    '<p>起卦时得到的这一卦，代表事情<strong>当下的局面</strong>。</p>'+
+    '<p>朱熹说「本卦为贞」，贞是正、是体、是现在。它描述的是你按下起卦键那一刻，这件事的结构长什么样。</p>'},
+  'bian-gua':{t:'变卦（之卦）',g:'卦象',d:
+    '<p>老阳（九）变阴、老阴（六）变阳，动爻全部翻转后得到的新卦，代表事情<strong>正在变成的样子</strong>。</p>'+
+    '<p>朱熹说「变卦为悔」，悔是后续、是走向。古书里写作「某卦之某卦」，如「乾之坤」。</p>'},
+  'dong-yao':{t:'动爻',g:'卦象',d:
+    '<p>三枚铜钱全背得<strong>老阳（九）</strong>，全字得<strong>老阴（六）</strong>。这两者会变，称为动爻。</p>'+
+    '<p>一卦可以没有动爻（六爻皆静），也可以六爻全动。动爻标记的是<em>这件事「动在哪一层」</em>。</p>'+
+    '<p>三钱法中，每一爻成为动爻的概率都是 1/4；六个爻平均出现 1.5 个动爻。</p>'},
+  'hu-gua':{t:'互卦',g:'卦象',d:
+    '<p>取本卦的二、三、四爻为下卦，三、四、五爻为上卦，叠成一个新卦。</p>'+
+    '<p>传统上视为事情的<strong>中间过程</strong>——从本卦走到变卦，中间经过什么。</p>'},
+  'cuo-gua':{t:'错卦',g:'卦象',d:
+    '<p>六爻阴阳全部反转所得的卦，又称「旁通」。是这一卦的<strong>正对面</strong>。</p>'},
+  'zong-gua':{t:'综卦',g:'卦象',d:
+    '<p>把整卦上下颠倒过来看，又称「反卦」「覆卦」。同一件事<strong>从另一头看</strong>。</p>'+
+    '<p>《序卦传》把六十四卦两两相耦，多数就是综卦关系。</p>'},
+
+  'zhu-xi':{t:'朱熹考变占：该读哪一条',g:'经文',d:
+    '<p>卦有六爻，卦辞一条、爻辞六条，到底读哪一条？<strong>《周易》经文本身没有交代。</strong></p>'+
+    '<p>南宋朱熹在《易学启蒙·考变占》里，参照《左传》《国语》的春秋筮例，按动爻条数定了七条规则。八百年来最通行，本应用用的就是这套。</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2"><li>零爻动：读本卦卦辞</li><li>一爻动：读本卦该动爻之爻辞</li><li>二爻动：读本卦两动爻之爻辞，<em>以上爻为主</em></li><li>三爻动：本卦、之卦卦辞并读，<em>前三爻变主本卦，否则主之卦</em></li><li>四爻动：读之卦两不变爻，<em>以下爻为主</em></li><li>五爻动：读之卦唯一不变之爻</li><li>六爻动：乾读用九、坤读用六，余卦读之卦卦辞</li></ul>'+
+    '<p>底下的道理是一贯的：<strong>变得少，事还在本卦的局面里；变得过半，局面已移到之卦；三爻变刚好一半，两边并读。</strong></p>'+
+    '<p>别家也有说法（如南怀瑾一系「两爻动取阴爻」「三爻动取中间一爻」，高亨另立「宜变之爻」）。<em>选定一家就别再换</em>，否则只会变成看了结果挑流派。</p>'},
+  'gua-ci':{t:'卦辞',g:'经文',d:'<p>系于卦名之下的一卦总纲，如乾「元，亨，利，贞」。古人认为是一卦的「彖」，即总判断。</p>'},
+  'yao-ci':{t:'爻辞',g:'经文',d:'<p>系于六爻各自之下的一句。爻辞常借具体史事或物象说话，字面与所指往往隔一层——正是这层距离，留给读卦的人自己去接。</p>'},
+  'tuan':{t:'彖传',g:'经文',d:'<p>战国人解卦辞的文字，解释一卦的卦体、卦德、卦象如何推出这个判断。属《易传》「十翼」之一。</p>'},
+  'da-xiang':{t:'大象传',g:'经文',d:'<p>以「君子以……」的句式，把上下卦象转成人的行为准则。如乾「天行健，君子以自强不息」。</p>'+
+    '<p>这是《易》从占筮书走向修养书的关键一步：卦不再只是判吉凶，而成了一面照自己的镜子。</p>'},
+  'xiao-xiang':{t:'小象传',g:'经文',d:'<p>逐条解释爻辞的短句，多从爻位、应比、承乘立说。读爻辞时对照着看，能知道古人为什么这么解。</p>'},
+
+  'ba-gong':{t:'八宫',g:'纳甲',d:
+    '<p>六十四卦分属乾、兑、离、震、巽、坎、艮、坤八宫，每宫八卦，依次为：本宫、一世、二世、三世、四世、五世、游魂、归魂。</p>'+
+    '<p>定宫是为了取<strong>卦宫五行</strong>——六亲全靠它推。宫五行：乾兑金、离火、震巽木、坎水、艮坤土。</p>'},
+  'shi-ying':{t:'世爻 / 应爻',g:'纳甲',d:
+    '<p>每卦有一世爻、一应爻，二者相隔三位（世 1 应 4，世 2 应 5，世 3 应 6，反之亦然）。</p>'+
+    '<p><strong>世爻</strong>代表求测者（我方）；<strong>应爻</strong>代表所问之事、对方或外部环境。</p>'+
+    '<p>这是六爻最聪明的一处设计：它把「我 / 对方」做成了两个固定槽位，你只要把自己的事填进去，主客关系就自动成立了。</p>'},
+  'na-jia':{t:'纳甲',g:'纳甲',d:
+    '<p>把天干地支装进六爻，让每一爻都有时间与方位的坐标。西汉<strong>京房</strong>所创，是六爻与《周易》经文分道扬镳的起点。</p>'+
+    '<p>规则按内外卦查表：乾内卦纳甲子寅辰、外卦纳壬午申戌；坤内卦纳乙未巳卯、外卦纳癸丑亥酉……「纳甲装卦歌」背的就是这个。</p>'},
+  'liu-qin':{t:'六亲',g:'纳甲',d:
+    '<p>以<strong>卦宫五行</strong>为「我」，按生克给每一爻定角色：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>父母</strong>（生我）：长辈、文书、房屋、车辆、学业</li><li><strong>兄弟</strong>（同我）：同辈、朋友、竞争者、破财</li><li><strong>子孙</strong>（我生）：子女、下属、医药、解忧、僧道</li><li><strong>妻财</strong>（我克）：财物、妻妾、佣人</li><li><strong>官鬼</strong>（克我）：工作、功名、官司、疾病、丈夫</li></ul>'+
+    '<p>问什么事，就自己认领哪个六亲——<em>这一步本应用不代劳</em>。</p>'},
+  'liu-shen':{t:'六神',g:'纳甲',d:
+    '<p>青龙、朱雀、勾陈、螣蛇、白虎、玄武，按<strong>日干</strong>起于初爻，向上循环：甲乙日青龙起，丙丁朱雀起，戊勾陈，己螣蛇，庚辛白虎，壬癸玄武。</p>'+
+    '<p>六神只给<strong>情状色彩</strong>，不决定吉凶：青龙主喜庆正财，朱雀主言语文书口舌，勾陈主田土迟滞，螣蛇主虚惊怪异缠绕，白虎主刚猛血光伤病，玄武主暗昧隐私盗失。</p>'+
+    '<p>单看六神没有意义，要与六亲配合着读。</p>'},
+  'fu-shen':{t:'伏神',g:'纳甲',d:
+    '<p>本卦六爻里没有出现的六亲，伏在本宫首卦对应爻位之下，称伏神，上面的爻叫飞神。</p>'+
+    '<p>它表示这件事所依赖的那个要素<strong>当前不显</strong>——没浮到台面上，但并非不存在。</p>'},
+  'yue-jian':{t:'月建',g:'时间',d:
+    '<p>起卦当日所处「节气月」的地支。注意：<strong>以节气为界，不是农历初一</strong>。立春起寅月，惊蛰起卯月，清明起辰月……</p>'+
+    '<p>月建管一月的旺衰，古书称「提纲」。这一条是同类网页最容易算错的地方——用农历月定月建，整张表就偏了。</p>'},
+  'ri-chen':{t:'日辰',g:'时间',d:
+    '<p>起卦当日的干支。日辰管一日之令，能生克冲合卦中任何一爻，古书称「主宰」。与月建合称「日月」，是一卦旺衰的底气。</p>'},
+  'xun-kong':{t:'旬空',g:'时间',d:
+    '<p>六十甲子每十个为一旬，一旬十日只配十个地支，剩下两个没配上，就是<strong>空亡</strong>。如甲子旬空戌亥，甲寅旬空子丑。</p>'+
+    '<p>空不是无：<em>旺相逢空，等出空填实的日子就有应；休囚逢空，才是真落空。</em></p>'},
+  'wang-shuai':{t:'旺衰（日月对爻）',g:'时间',d:
+    '<p>一爻的力量看日月。本应用给出五种关系，只定位、不判吉凶：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>比和</strong>：日月与爻同五行，最有力</li><li><strong>生</strong>：日月生爻，得助</li><li><strong>泄</strong>：爻生日月，力被抽走</li><li><strong>耗</strong>：爻克日月，力被牵制</li><li><strong>克</strong>：日月克爻，受制</li></ul>'+
+    '<p>月建管「得不得令」，日辰管「当不当日」，两者要合看。</p>'},
+  'dong-bian':{t:'动变（化进退化回头）',g:'纳甲',d:
+    '<p>动爻变出的那一爻叫<strong>变爻</strong>。变爻与本爻的关系，是六爻最考功夫的一层：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>化回头生</strong>：变爻生本爻，越变越有力</li><li><strong>化回头克</strong>：变爻克本爻，越变越受损</li><li><strong>化进神</strong>：同五行顺进（寅化卯、丑化辰），渐旺</li><li><strong>化退神</strong>：同五行逆退（卯化寅、辰化丑），渐衰</li></ul>'+
+    '<p>注意：变爻的<strong>六亲仍以本卦卦宫为准</strong>，不换成变卦的卦宫。这是新手最常犯的错。</p>'},
+  'yao-wei':{t:'爻位',g:'卦象',d:
+    '<p>六爻自下而上，位置本身就是信息：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>初</strong>：始、下、基层</li><li><strong>二</strong>：内、臣、宅</li><li><strong>三</strong>：危、过渡（《易》多言三凶）</li><li><strong>四</strong>：近君、外、多惧</li><li><strong>五</strong>：君、尊、多功</li><li><strong>上</strong>：极、终、退位</li></ul>'+
+    '<p>阳爻称九、阴爻称六，故有初九、六二、上六之称。</p>'},
+  'yongshen':{t:'用神（本应用为什么不给）',g:'纳甲',d:
+    '<p>取用神，是问什么事就取哪个六亲为焦点：问财取<strong>妻财</strong>、问工作功名取<strong>官鬼</strong>、问文书学业取<strong>父母</strong>、问子女医药取<strong>子孙</strong>、问同辈竞争取<strong>兄弟</strong>、问自身看<strong>世爻</strong>。</p>'+
+    '<p>它是断卦的第一步，也是全书最考功夫的一步——取错了，后面推得再严密也是空的。</p>'+
+    '<p><strong>本应用刻意止步于装卦</strong>：六个六亲都摆在你面前，哪个对应你的事，由你认领。</p>'},
+  'shi-jian':{t:'起卦法：三钱 vs 大衍',g:'总则',d:
+    '<p>两种都是正统，差别在四象概率（传统理论值）：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>大衍揲蓍</strong>：老阳 3/16、少阴 7/16、少阳 5/16、老阴 1/16</li><li><strong>三钱法</strong>：老阳 1/8、少阴 3/8、少阳 3/8、老阴 1/8</li></ul>'+
+    '<p>三钱法里「某一爻会变」恰好是 1/4。大衍法在理想对称模型下也是 1/4——但真实的「随手分蓍」是离散均匀分布，残数类不可能正好对称，所以实际模拟出的老阳略偏高（约 21%）、老阴略偏低（约 5%），变爻率约 26%。这不是错误，是揲蓍法本身的物理性质。</p>'+
+    '<p>两者的实质差别在于：大衍法里老阳是老阴的三倍（合「阳主动、阴主静」），三钱法两者对称。朱熹早就注意到这点，《朱子语类》说「今人以三钱当揲蓍，不能极其变」。</p>'},
+};
+Object.keys(TRI).forEach(k => {
+  KNOW['tri-'+k] = {t:k+'卦 · '+TRI[k].s, g:'八卦象义', d:'<p>'+TRI[k].d+'</p>'};
+});
+
+/* =========================================================
+   UI 基础
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => (s||'').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const t = (k, txt) => '<span class="term" data-k="'+k+'">'+txt+'</span>';
+
+function go(view){
+  $$('.view').forEach(v => v.classList.remove('on'));
+  $('#v-'+view).classList.add('on');
+  $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.go === view));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ---- 知识面板 ---- */
+const KGROUPS = ['总则','卦象','经文','纳甲','时间','八卦象义'];
+let kIndexOpen = true;
+function renderKIndex(){
+  kIndexOpen = true;
+  $('#side-sub').textContent = '点击正文中的虚线词';
+  let h = '';
+  KGROUPS.forEach(g => {
+    const items = Object.entries(KNOW).filter(([,v]) => v.g === g);
+    if (!items.length) return;
+    h += '<div class="kgroup"><h4>'+g+'</h4>';
+    items.forEach(([k,v]) => {
+      h += '<button class="kitem" data-k="'+k+'">'+v.t+'</button>';
+    });
+    h += '</div>';
+  });
+  $('#side-body').innerHTML = h;
+  $('#side-body').scrollTop = 0;
+}
+function openKnow(k){
+  const e = KNOW[k];
+  if (!e) return;
+  kIndexOpen = false;
+  $('#side-sub').textContent = e.g;
+  $('#side-body').innerHTML =
+    '<div class="kdetail"><button class="kback">← 全部术语</button>'+
+    '<h3>'+e.t+'</h3><div class="kbody">'+e.d+'</div></div>';
+  $('#side-body').scrollTop = 0;
+  if (window.innerWidth <= 1080) $('#side').classList.add('open');
+}
+document.addEventListener('click', ev => {
+  const it = ev.target.closest('[data-k]');
+  if (it){ openKnow(it.dataset.k); return; }
+  if (ev.target.closest('.kback')){ renderKIndex(); return; }
+});
+$('#side-toggle').onclick = () => $('#side').classList.toggle('open');
+
+/* =========================================================
+   起卦流程
+   ========================================================= */
+let state = {
+  question:'', baseline:'', method:'coin',
+  lines:[], slotsFilled:0, day:null, ts:null
+};
+
+$('#in-q').oninput = e => {
+  state.question = e.target.value.trim();
+  $('#btn-start').disabled = !state.question;
+};
+$$('.method').forEach(b => b.onclick = () => {
+  $$('.method').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  state.method = b.dataset.m;
+});
+$$('.nav button').forEach(b => b.onclick = () => {
+  if (b.dataset.go === 'hist') renderHist();
+  go(b.dataset.go);
+});
+
+$('#btn-start').onclick = () => {
+  state.lines = [];
+  state.slotsFilled = 0;
+  state.day = new Date();
+  state.ts = state.day.getTime();
+  state.baseline = $('#in-b').value.trim();
+  $('#cast-q').textContent = state.question;
+  buildSlots();
+  $('#coinres').innerHTML = '';
+  const b = $('#btn-cast');
+  b.onclick = onCast;
+  b.disabled = false;
+  b.textContent = state.method === 'coin' ? '摇 第 一 爻' : '演 第 一 爻';
+  go('cast');
+};
+
+function buildSlots(){
+  const posName = ['初','二','三','四','五','上'];
+  let h = '';
+  for (let i=0;i<6;i++){
+    h += '<div class="slot" data-i="'+i+'">'+
+      '<span class="n">'+posName[i]+'</span>'+
+      '<span class="glyph n"><i></i><i></i></span>'+
+      '<span class="lbl"></span></div>';
+  }
+  $('#slots').innerHTML = h;
+}
+
+async function onCast(){
+  if (state.slotsFilled >= 6) return;
+  const btn = $('#btn-cast');
+  btn.disabled = true;
+
+  let res;
+  if (state.method === 'coin'){
+    $$('.coin').forEach(c => c.classList.add('spin'));
+    await sleep(620);
+    res = tossCoins();
+    $$('.coin').forEach((c,i) => {
+      c.classList.remove('spin');
+      const back = res.coins[i] === 'back';
+      c.classList.toggle('back', back);
+      c.textContent = back ? '背' : '字';
+    });
+    await sleep(240);
+    const names = {6:'老阴',7:'少阳',8:'少阴',9:'老阳'};
+    $('#coinres').innerHTML =
+      '<div class="num">'+res.backs+' 背 '+(3-res.backs)+' 字 · '+res.v+'</div>'+
+      '<div class="n2">'+names[res.v]+(res.v===6||res.v===9?' · 动爻':' · 静爻')+'</div>';
+    state.lines.push({v:res.v, coins:res.coins});
+  } else {
+    $$('.coin').forEach(c => c.classList.add('spin'));
+    await sleep(700);
+    res = tossYarrow();
+    $$('.coin').forEach(c => c.classList.remove('spin'));
+    const v = res.v;
+    $('#coinres').innerHTML =
+      '<div class="num">三变：'+res.steps.map(s => s.gui).join(' · ')+'</div>'+
+      '<div class="n2">余策 '+(v*4)+' ÷ 4 = '+v+' · '+(v===6?'老阴':v===7?'少阳':v===8?'少阴':'老阳')+(v===6||v===9?' · 动爻':' · 静爻')+'</div>';
+    state.lines.push({v:res.v, steps:res.steps});
+  }
+
+  const i = state.slotsFilled;
+  const el = $('.slot[data-i="'+i+'"]');
+  const yang = (state.lines[i].v === 7 || state.lines[i].v === 9);
+  el.classList.add('filled');
+  el.classList.toggle('moving', state.lines[i].v === 6 || state.lines[i].v === 9);
+  el.querySelector('.glyph').className = 'glyph ' + (yang ? 'y' : 'n');
+  const pn = ['初','二','三','四','五','上'][i];
+  const yinYang = yang ? '九' : '六';
+  const yaoName = (pn === '初' || pn === '上') ? pn + yinYang : yinYang + pn;
+  el.querySelector('.lbl').textContent = yaoName;
+  state.slotsFilled++;
+
+  btn.disabled = false;
+  if (state.slotsFilled < 6){
+    btn.textContent = (state.method==='coin'?'摇 第 ':'演 第 ') +
+      ['一','二','三','四','五','六'][state.slotsFilled] + ' 爻';
+  } else {
+    btn.textContent = '看 卦 象';
+    btn.onclick = () => showResult();
+  }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* =========================================================
+   结果渲染
+   ========================================================= */
+function hexBars(hex, lines, opts){
+  opts = opts || {};
+  const cls = opts.cls ? ' '+opts.cls : '';
+  let h = '<div class="guabars'+cls+'">';
+  for (let p=6;p>=1;p--){
+    const v = lines ? lines[p-1].v : (hex.bin[p-1] === '1' ? 7 : 8);
+    const yang = (v === 7 || v === 9);
+    const mv = (v === 6 || v === 9);
+    h += '<div class="gbrow"><span class="l">'+hex.yao[p-1].pos+'</span>'+
+      '<span class="g '+(yang?'y':'n')+'"><i></i><i></i></span>'+
+      '<span class="m">'+(mv?(v===9?'○':'×'):'')+'</span></div>';
+  }
+  return h + '</div>';
+}
+
+function showResult(){
+  const {primary, changed, bin, bin2} = hex2(state.lines);
+  const mv = state.lines.map((l,i)=>i+1).filter(p => {
+    const v = state.lines[p-1].v; return v === 6 || v === 9;
+  });
+  const cast = buildCast(primary, state.lines, state.day);
+  const rule = zhuXi(mv, state.lines, primary, changed);
+  const d = state.day;
+  const riGz = dayGZ(d);
+  const ts = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+
+             ' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+
+  let h = '';
+
+  /* ---- 问 ---- */
+  h += '<div class="rq"><div class="lbl">所问</div><div class="txt">'+esc(state.question)+'</div>';
+  if (state.baseline) h += '<div class="lbl" style="margin-top:14px">判断标准</div><div class="txt" style="font-size:15px;color:var(--ink2)">'+esc(state.baseline)+'</div>';
+  h += '<div class="meta">'+
+    '<span>'+ts+'</span>'+
+    '<span>'+t('ri-chen','日辰')+' '+riGz+'</span>'+
+    '<span>'+t('yue-jian','月建')+' '+cast.yue+'</span>'+
+    '<span>'+t('xun-kong','旬空')+' '+cast.kong.join('')+'</span>'+
+    '<span>'+yearGZ(d)+'年</span>'+
+    '<span>'+t('gong','八宫')+' '+cast.gong.gong+'宫 '+cast.gong.wx+'</span>'+
+    '</div></div>';
+
+  /* ---- 一、卦象 ---- */
+  h += '<div class="sec"><div class="sec-h"><em>一</em><h2>卦象</h2><i>象</i></div>';
+  h += '<div class="hexpair">'+
+    '<div class="hcard"><div class="role">'+t('ben-gua','本卦')+'</div>'+
+      hexBars(primary, state.lines)+
+      '<div class="nm">'+primary.fullName+'</div>'+
+      '<div class="sub">'+primary.lower+'下 '+primary.upper+'上 · 第'+primary.id+'卦</div></div>'+
+    '<div class="arrowmid"><div class="a">→</div><div>'+mv.length+' 爻动</div></div>'+
+    '<div class="hcard"><div class="role">'+t('bian-gua','变卦')+'</div>'+
+      hexBars(changed, null)+
+      '<div class="nm">'+changed.fullName+'</div>'+
+      '<div class="sub">'+changed.lower+'下 '+changed.upper+'上 · 第'+changed.id+'卦</div></div>'+
+    '</div>';
+
+  h += '<div class="relations" style="margin-top:26px">';
+  [['hu-gua','互卦',primary.hu],['cuo-gua','错卦',primary.cuo],['zong-gua','综卦',primary.zong]].forEach(([k,n,id]) => {
+    const x = HEX[id-1];
+    h += '<div class="rel"><div class="k">'+t(k,n)+'</div><div class="v">'+x.fullName+'</div><div class="s">'+x.lower+'下 '+x.upper+'上</div></div>';
+  });
+  h += '</div>';
+
+  h += '<div class="know"><div class="know-t">这一层怎么看</div><p>本卦是<strong>当下的局面</strong>，变卦是<strong>正在变成的样子</strong>。左栏的 ○ 是<span class="term" data-k="dong-yao">动爻</span>（老阳），× 是老阴。</p>'+
+    '<p>上下卦各是一个意象：<span class="term" data-k="tri-'+primary.lower+'">'+primary.lower+'（'+TRI[primary.lower].s+'）</span>在下，'+
+    '<span class="term" data-k="tri-'+primary.upper+'">'+primary.upper+'（'+TRI[primary.upper].s+'）</span>在上。两象相叠，就是这一卦的画面。</p></div>';
+  h += '</div>';
+
+  /* ---- 二、经文 ---- */
+  h += '<div class="sec"><div class="sec-h"><em>二</em><h2>经文</h2><i>辞</i></div>';
+  h += '<div class="rulebar"><div class="ic">'+(mv.length||'〇')+'</div><div class="t"><b>'+rule.rule+'</b> · 按'+t('zhu-xi','朱熹考变占')+'，本次读：'+rule.read.filter(r=>r.main).map(r=>r.label).join('、')+
+    '<br><span style="opacity:.8">'+rule.why+'</span></div></div>';
+
+  rule.read.forEach(r => {
+    const hx = r.hex === 'pri' ? primary : changed;
+    let txt = '', note = '', badge = r.main ? '本次取断' : '并读';
+    if (r.type === 'guaCi'){ txt = hx.guaCi; note = hx.xiang; }
+    else if (r.type === 'yao'){ txt = hx.yao[r.p-1].ci; note = hx.yao[r.p-1].xiang; }
+    else { txt = hx.yong.ci; note = hx.yong.xiang; }
+    h += '<div class="verse '+(r.main?'hit':'secondary')+'" data-badge="'+badge+'">'+
+      '<div class="vh"><span class="vn">'+hx.fullName+' · '+(r.type==='guaCi'?'卦辞':r.type==='yao'?hx.yao[r.p-1].pos:'用辞')+'</span>'+
+      '<span class="hint">'+r.label+'</span></div>'+
+      '<div class="vt">'+esc(txt)+'</div>'+
+      (note ? '<div class="vs"><b>'+(r.type==='guaCi'?'大象':'小象')+'</b>'+esc(note)+'</div>' : '')+
+      '</div>';
+  });
+
+  h += '<details class="know" style="margin-top:22px"><summary>展开本卦全经（卦辞、彖传、六爻）</summary>'+
+       fullText(primary) + '</details>';
+  if (changed.id !== primary.id)
+    h += '<details class="know"><summary>展开变卦全经：'+changed.fullName+'</summary>'+fullText(changed)+'</details>';
+
+  h += '<div class="know"><div class="know-t">这一层怎么看</div>'+
+    '<p>'+t('gua-ci','卦辞')+'是一卦总纲，'+t('yao-ci','爻辞')+'系于六爻之下。'+t('da-xiang','大象传')+'把卦象转成人的行为准则，'+t('xiao-xiang','小象传')+'逐条解释爻辞。</p>'+
+    '<p>本应用<strong>不做白话翻译</strong>——翻译即解释。字词卡住可以查，整句的意思留给你自己接。</p></div>';
+  h += '</div>';
+
+  /* ---- 三、纳甲 ---- */
+  h += '<div class="sec"><div class="sec-h"><em>三</em><h2>纳甲装卦</h2><i>数</i></div>';
+  h += '<div class="zhuangbar">'+
+    zb('卦宫', cast.gong.gong+'宫', cast.gong.wx)+
+    zb('世爻', cast.rows[cast.gong.shi-1].gan+cast.rows[cast.gong.shi-1].zhi, cast.rows[cast.gong.shi-1].lq)+
+    zb('月建', cast.yue, ZHI_WX[cast.yue])+
+    zb('日辰', riGz, ZHI_WX[riGz[1]])+
+    '</div>';
+  h += yaoTable(cast, primary, riGz);
+  h += '<div class="know"><div class="know-t">这一层怎么看</div>'+
+    '<p><span class="tag z">世</span>是'+t('shi-ying','世爻')+'（我方），<span class="tag j">应</span>是应爻（对方或外部）。逐爻的'+t('liu-qin','六亲')+'是人事分类槽位，'+t('liu-shen','六神')+'只给情状色彩。</p>'+
+    '<p>右边「日月」列是'+t('wang-shuai','旺衰')+'：月建、日辰对这一爻是比和／生／泄／耗／克。<span class="tag k">空</span>是'+t('xun-kong','旬空')+'。红字是'+t('dong-bian','动变')+'化出的爻。</p>'+
+    '<p><strong>哪个六亲对应你的事，由你认领</strong>——见'+t('yongshen','用神')+'。</p></div>';
+  h += '</div>';
+
+  /* ---- 四、对照 ---- */
+  h += '<div class="sec"><div class="sec-h"><em>四</em><h2>我的对照</h2><i>断</i></div>';
+  h += '<p class="lead" style="margin-top:0">把上面那条经文，接到你的事上。写下来，一个月后回看。</p>';
+  h += '<div class="selfbox">'+
+    '<div class="field"><label>这条经文，字面在说什么</label><textarea id="self-1" rows="3" placeholder="不加发挥，先照字面写一遍。"></textarea></div>'+
+    '<div class="field"><label>对应到我这件事</label><textarea id="self-2" rows="3" placeholder="哪一爻是我？哪一爻是对方？这件事卡在哪一步？"></textarea></div>'+
+    '<div class="field"><label>我打算怎么做</label><textarea id="self-3" rows="2" placeholder="写成可检验的一句：做什么、什么时候、怎么算成。"></textarea></div>'+
+    '<button class="gobtn ghost" id="btn-save">存 入 记 录</button>'+
+    '<div class="saved" id="saved-tip"></div></div>';
+  h += '</div>';
+
+  h += '<div class="know" style="margin-top:34px;border-left-color:var(--zhu)"><div class="know-t" style="color:var(--zhu)">边界</div>'+
+    '<p>卦是<strong>截面工具</strong>，看当下这件事的结构，看不到大运流年，更不是人生判词。</p>'+
+    '<p>不用于医疗、法律、资金安全的实际决策。同一事短期反复起卦，传统上即认为「渎则不告」。</p></div>';
+
+  $('#result-body').innerHTML = h;
+  go('result');
+
+  $('#btn-save').onclick = () => saveRecord(primary, changed, mv, rule, cast, riGz, ts);
+  state.current = {primary, changed, mv, rule, cast, riGz, ts, bin, bin2};
+}
+
+function zb(k, v, sub){
+  return '<div class="zb"><div class="k">'+k+'</div><div class="v">'+v+(sub?'<small>'+sub+'</small>':'')+'</div></div>';
+}
+function symOf(hex){ return String.fromCodePoint(0x4DC0 + hex.id - 1); }
+function fullText(hex){
+  let h = '<div class="verse" style="border:none;background:transparent;padding:2px 0 0;margin-top:0">';
+  h += '<div class="vh" style="margin:10px 0 6px"><span class="vn">卦辞</span></div><div class="vt" style="font-size:18px;line-height:1.95">'+esc(hex.guaCi)+'</div>';
+  h += '<div class="vs" style="border:none;padding-top:8px;margin-top:0"><b>彖</b>'+esc(hex.tuan)+'</div>';
+  h += '<div class="vs" style="border:none;padding-top:8px;margin-top:0"><b>象</b>'+esc(hex.xiang)+'</div>';
+  hex.yao.forEach(y => {
+    h += '<div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)">'+
+      '<div class="vn" style="font-size:14px">'+y.pos+'</div>'+
+      '<div class="vt" style="font-size:17px;line-height:1.9">'+esc(y.ci)+'</div>'+
+      (y.xiang?'<div class="vs" style="border:none;padding-top:6px;margin-top:0"><b>象</b>'+esc(y.xiang)+'</div>':'')+
+      '</div>';
+  });
+  if (hex.yong){
+    h += '<div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)">'+
+      '<div class="vn" style="font-size:14px">'+hex.yong.pos+'</div>'+
+      '<div class="vt" style="font-size:17px">'+esc(hex.yong.ci)+'</div>'+
+      '<div class="vs" style="border:none;padding-top:6px;margin-top:0"><b>象</b>'+esc(hex.yong.xiang)+'</div></div>';
+  }
+  return h + '</div>';
+}
+
+function yaoTable(cast, hex, riGz){
+  let h = '<div class="tblwrap"><table class="yao"><thead><tr>'+
+    '<th>'+t('liu-shen','六神')+'</th><th>'+t('liu-qin','六亲')+'</th><th>'+t('na-jia','纳甲')+'</th>'+
+    '<th>世应</th><th>爻</th><th>'+t('dong-bian','动变')+'</th><th>'+t('wang-shuai','日月')+'</th>'+
+    '</tr></thead><tbody>';
+  for (let p=6;p>=1;p--){
+    const r = cast.rows[p-1];
+    const yang = (r.v === 7 || r.v === 9);
+    const mvCls = r.moving ? ' mv' : '';
+    const rowCls = (r.isShi ? 'isShi' : r.isYing ? 'isYing' : '') + mvCls;
+    h += '<tr class="'+rowCls+'">';
+    h += '<td class="dim">'+r.liushen+'</td>';
+    h += '<td><strong>'+r.lq+'</strong>'+(r.fu?'<span class="fu">伏 '+r.fu.lq+' '+r.fu.gan+r.fu.zhi+'</span>':'')+'</td>';
+    h += '<td>'+r.gan+r.zhi+' <span class="dim">'+r.wx+'</span></td>';
+    h += '<td>'+(r.isShi?'<span class="tag z">世</span>':'')+(r.isYing?'<span class="tag j">应</span>':'')+(r.kong?'<span class="tag k">空</span>':'')+'</td>';
+    h += '<td><span class="bar '+(yang?'y':'n')+'"><i></i><i></i></span> <span class="dim">'+(r.v===9?'老阳':r.v===6?'老阴':r.v===7?'少阳':'少阴')+'</span></td>';
+    if (r.moving){
+      h += '<td class="bian">→ '+r.bian.gan+r.bian.zhi+' '+r.bian.wx+'<small>'+r.bian.lq+' · '+r.bian.note+'</small></td>';
+    } else {
+      h += '<td class="dim">—</td>';
+    }
+    const yl = relation(r.wx, ZHI_WX[cast.yue]);
+    const rl = relation(r.wx, ZHI_WX[riGz[1]]);
+    h += '<td><span class="tag m">月 '+yl+'</span> <span class="tag m">日 '+rl+'</span></td>';
+    h += '</tr>';
+  }
+  return h + '</tbody></table></div>';
+}
+
+/* =========================================================
+   记录
+   ========================================================= */
+const KEY = 'zhan.records.v1';
+const load = () => { try{ return JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ return []; } };
+const store = r => localStorage.setItem(KEY, JSON.stringify(r));
+
+function saveRecord(primary, changed, mv, rule, cast, riGz, ts){
+  const recs = load();
+  recs.unshift({
+    id: state.ts,
+    question: state.question,
+    baseline: state.baseline,
+    method: state.method,
+    lines: state.lines.map(l => l.v),
+    ts, riGz, yue: cast.yue,
+    primary: primary.id, changed: changed.id, mv,
+    rule: rule.rule,
+    read: rule.read.map(r => r.label),
+    self: {
+      a: $('#self-1').value.trim(),
+      b: $('#self-2').value.trim(),
+      c: $('#self-3').value.trim(),
+    }
+  });
+  store(recs.slice(0,200));
+  $('#saved-tip').textContent = '已存入记录 · 共 ' + recs.length + ' 条';
+}
+
+function renderHist(){
+  const recs = load();
+  $('#hist-count').textContent = recs.length ? recs.length + ' 条' : '';
+  if (!recs.length){
+    $('#reclist').innerHTML = '<div class="empty">还没有记录。<br>起一卦，写下你的对照，它会留在这里。</div>';
+    return;
+  }
+  let h = '';
+  recs.forEach(r => {
+    const p = HEX[r.primary-1], c = HEX[r.changed-1];
+    h += '<button class="rec" data-id="'+r.id+'">'+
+      '<div class="t">'+esc(r.question)+'</div>'+
+      '<div class="m"><span>'+p.fullName+(c.id!==p.id?' → '+c.fullName:'')+'</span>'+
+      '<span>'+r.mv.length+' 爻动</span><span>'+r.ts+'</span><span>'+r.riGz+'日</span></div>'+
+      '</button>';
+  });
+  $('#reclist').innerHTML = h;
+  $$('.rec').forEach(b => b.onclick = () => loadRecord(+b.dataset.id));
+}
+
+function loadRecord(id){
+  const r = load().find(x => x.id === id);
+  if (!r) return;
+  state.question = r.question;
+  state.baseline = r.baseline || '';
+  state.method = r.method;
+  state.lines = r.lines.map(v => ({v}));
+  state.day = new Date(r.ts.replace(/-/g,'/'));
+  state.ts = r.id;
+  $('#in-q').value = r.question;
+  $('#in-b').value = r.baseline || '';
+  $('#btn-start').disabled = false;
+  showResult();
+  if (r.self){
+    setTimeout(() => {
+      if ($('#self-1')) $('#self-1').value = r.self.a || '';
+      if ($('#self-2')) $('#self-2').value = r.self.b || '';
+      if ($('#self-3')) $('#self-3').value = r.self.c || '';
+    }, 60);
+  }
+}
+
+/* =========================================================
+   启动
+   ========================================================= */
+renderKIndex();
+if (!localStorage.getItem(KEY)) store([]);
+</script>
+</body>
+</html>

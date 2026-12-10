@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>占 · 六爻纳甲</title>
+<style>
+:root{
+  --paper:#F7F3EA; --card:#FFFCF6; --card2:#FBF7EE;
+  --ink:#23201A; --ink2:#5C5648; --ink3:#958D7D;
+  --line:#E3DAC8; --line2:#EFE8D9;
+  --zhu:#A6392B; --zhu2:#C4614F; --zhu-bg:#F6E7E2;
+  --jade:#3E6B5A; --jade-bg:#E6EDE9;
+  --gold:#A98545; --gold-bg:#F5EEDD;
+  --serif:"Source Han Serif SC","Noto Serif CJK SC","Songti SC","STSong","SimSun",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--paper); color:var(--ink); font-family:var(--sans);
+  font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;font-size:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,textarea{font-family:inherit;font-size:inherit;color:inherit}
+::selection{background:var(--zhu-bg)}
+
+/* ========== 布局 ========== */
+.shell{display:grid;grid-template-columns:minmax(0,1fr) 348px;min-height:100vh}
+.main{min-width:0;padding:0 0 140px}
+.wrap{max-width:820px;margin:0 auto;padding:0 28px}
+
+/* ========== 顶栏 ========== */
+.top{position:sticky;top:0;z-index:30;background:rgba(247,243,234,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
+.brand{display:flex;align-items:baseline;gap:12px}
+.brand b{font-family:var(--serif);font-size:23px;font-weight:400;letter-spacing:.18em;color:var(--zhu)}
+.brand span{font-size:11.5px;color:var(--ink3);letter-spacing:.06em}
+.nav{display:flex;gap:2px}
+.nav button{padding:7px 14px;border-radius:7px;font-size:13.5px;color:var(--ink2);transition:.16s}
+.nav button:hover{background:var(--line2)}
+.nav button.on{background:var(--ink);color:var(--paper)}
+
+/* ========== 通用 ========== */
+.view{display:none;animation:fade .34s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h1{font-family:var(--serif);font-size:27px;font-weight:400;letter-spacing:.05em;line-height:1.5}
+h2{font-family:var(--serif);font-size:19px;font-weight:400;letter-spacing:.05em}
+.lead{color:var(--ink2);font-size:14px;margin-top:10px}
+.hint{font-size:12.5px;color:var(--ink3);line-height:1.7}
+.sec{margin-top:52px}
+.sec-h{display:flex;align-items:baseline;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.sec-h em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--zhu);letter-spacing:.1em}
+.sec-h h2{flex:1}
+.sec-h i{font-style:normal;font-size:12px;color:var(--ink3)}
+
+/* ========== 术语 ========== */
+.term{
+  border-bottom:1px dashed var(--zhu2); color:inherit; cursor:help;
+  padding-bottom:1px; transition:.15s;
+}
+.term:hover{color:var(--zhu);border-bottom-color:var(--zhu)}
+
+/* ========== 起卦表单 ========== */
+.askbox{margin-top:34px}
+.field{margin-bottom:26px}
+.field label{display:block;font-size:12.5px;color:var(--ink2);letter-spacing:.08em;margin-bottom:9px}
+.field label .req{color:var(--zhu);margin-left:3px}
+.field textarea{
+  width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:14px 16px;font-size:15px;line-height:1.8;resize:vertical;outline:none;transition:.18s;
+}
+.field textarea:focus{border-color:var(--zhu2);box-shadow:0 0 0 3px var(--zhu-bg)}
+.field textarea::placeholder{color:var(--ink3)}
+.methods{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.method{
+  border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--card);
+  text-align:left;transition:.18s;
+}
+.method:hover{border-color:var(--zhu2)}
+.method.on{border-color:var(--zhu);background:var(--zhu-bg)}
+.method b{display:block;font-family:var(--serif);font-size:15.5px;font-weight:400;letter-spacing:.05em}
+.method span{display:block;font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.6}
+.gobtn{
+  width:100%;padding:16px;border-radius:10px;background:var(--ink);color:var(--paper);
+  font-family:var(--serif);font-size:17px;letter-spacing:.3em;transition:.18s;
+}
+.gobtn:hover{background:var(--zhu)}
+.gobtn:disabled{opacity:.35;cursor:not-allowed}
+.gobtn.ghost{background:transparent;color:var(--ink2);border:1px solid var(--line);font-size:14px;letter-spacing:.1em}
+.gobtn.ghost:hover{background:var(--line2);color:var(--ink)}
+
+/* ========== 知识卡 ========== */
+.know{
+  margin:20px 0;padding:16px 20px;background:var(--card2);
+  border-left:2px solid var(--gold);border-radius:0 10px 10px 0;
+}
+.know-t{font-size:12px;color:var(--gold);letter-spacing:.12em;margin-bottom:7px}
+.know p{font-size:13.5px;color:var(--ink2);line-height:1.85}
+.know p+p{margin-top:8px}
+.know strong{color:var(--ink);font-weight:500}
+details.know{border-left-color:var(--line)}
+details.know summary{
+  cursor:pointer;font-size:12.5px;color:var(--ink2);letter-spacing:.06em;list-style:none;
+  display:flex;align-items:center;gap:8px;
+}
+details.know summary::-webkit-details-marker{display:none}
+details.know summary::before{content:"+";font-family:var(--mono);color:var(--gold);font-size:13px;width:10px}
+details.know[open] summary::before{content:"−"}
+details.know[open] summary{margin-bottom:10px;color:var(--ink)}
+
+/* ========== 摇卦 ========== */
+.cast-stage{padding-top:30px}
+.qhead{font-family:var(--serif);font-size:16px;color:var(--ink2);line-height:1.9;
+  padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.qhead small{display:block;font-family:var(--sans);font-size:12px;color:var(--ink3);letter-spacing:.08em;margin-bottom:4px}
+.castgrid{display:grid;grid-template-columns:1fr 300px;gap:44px;margin-top:38px;align-items:start}
+.slots{display:flex;flex-direction:column-reverse;gap:9px}
+.slot{
+  display:flex;align-items:center;gap:14px;height:38px;opacity:.22;transition:.4s;
+}
+.slot.filled{opacity:1}
+.slot .n{font-family:var(--mono);font-size:10.5px;color:var(--ink3);width:34px;letter-spacing:.06em}
+.slot .glyph{flex:1;display:flex;align-items:center;gap:2.5%}
+.slot .glyph i{height:13px;background:var(--ink);border-radius:1px;display:block}
+.slot .glyph.y i:first-child{width:100%}
+.slot .glyph.y i:last-child{display:none}
+.slot .glyph.n i{width:47.2%}
+.slot .lbl{font-family:var(--serif);font-size:12.5px;color:var(--ink3);width:46px;text-align:right}
+.slot.moving .glyph i{background:var(--zhu)}
+.slot.moving .lbl{color:var(--zhu)}
+
+.coins{position:sticky;top:90px}
+.coinrow{display:flex;gap:14px;justify-content:center;height:76px;align-items:center}
+.coin{
+  width:62px;height:62px;border-radius:50%;background:var(--gold-bg);
+  border:1.5px solid var(--gold);position:relative;display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif);font-size:21px;color:var(--gold);
+  transition:transform .18s;
+}
+.coin::after{
+  content:"";position:absolute;width:15px;height:15px;border:1.5px solid var(--gold);
+  border-radius:2px;opacity:.55;
+}
+.coin.spin{animation:spin .42s linear infinite}
+@keyframes spin{to{transform:rotateY(360deg)}}
+.coin.back{background:var(--gold);color:#FFFCF6;border-color:var(--ink)}
+.coin.back::after{border-color:#FFFCF6}
+.coin.back{ }
+.coinres{margin-top:16px;text-align:center;min-height:52px}
+.coinres .num{font-family:var(--serif);font-size:15px;letter-spacing:.08em}
+.coinres .n2{font-size:12px;color:var(--ink3);margin-top:3px}
+.castact{margin-top:22px}
+
+/* ========== 结果 ========== */
+.rq{margin-top:26px;padding:18px 22px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.rq .lbl{font-size:11.5px;color:var(--ink3);letter-spacing:.12em;margin-bottom:5px}
+.rq .txt{font-family:var(--serif);font-size:17px;line-height:1.8}
+.rq .meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--ink2)}
+
+/* 卦象对照 */
+.hexpair{display:grid;grid-template-columns:1fr 92px 1fr;gap:0;align-items:center}
+.hcard{text-align:center;padding:6px 0}
+.hcard .sym{font-size:60px;line-height:1;color:var(--ink);font-family:var(--serif)}
+.hcard .nm{font-family:var(--serif);font-size:21px;letter-spacing:.1em;margin-top:10px}
+.hcard .sub{font-size:12px;color:var(--ink3);margin-top:5px;letter-spacing:.04em}
+.hcard .role{font-size:11px;color:var(--zhu);letter-spacing:.2em;margin-bottom:8px}
+.arrowmid{text-align:center;color:var(--ink3);font-size:12px;line-height:1.7}
+.arrowmid .a{font-family:var(--mono);font-size:16px;color:var(--zhu2)}
+.guabars{margin:22px auto 0;width:190px;display:flex;flex-direction:column;gap:7px}
+.gbrow{display:flex;align-items:center;gap:10px}
+.gbrow .g{flex:1;display:flex;gap:2.6%}
+.gbrow .g i{height:11px;background:var(--ink);border-radius:1px;flex:1}
+.gbrow .g.y i:last-child{display:none}
+.gbrow .g.y i:first-child{flex:1}
+.gbrow .g.y{display:flex}
+.gbrow .g.y i{width:100%}
+.gbrow .m{font-family:var(--mono);font-size:10px;color:var(--zhu);width:12px;text-align:center}
+.gbrow .l{font-size:10.5px;color:var(--ink3);width:30px}
+
+/* 五卦 */
+.relations{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-align:center}
+.rel .k{font-size:11px;color:var(--ink3);letter-spacing:.12em}
+.rel .v{font-family:var(--serif);font-size:16px;margin-top:5px;letter-spacing:.06em}
+.rel .s{font-size:11px;color:var(--ink3);margin-top:2px}
+
+/* 经文 */
+.rulebar{
+  display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:10px;
+  background:var(--jade-bg);border:1px solid #CFDDD6;
+}
+.rulebar .ic{font-family:var(--serif);font-size:19px;color:var(--jade);line-height:1.4}
+.rulebar .t{font-size:13.5px;line-height:1.85;color:#2C4A3F}
+.rulebar b{color:var(--jade)}
+
+.verse{
+  margin-top:18px;padding:24px 28px;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;position:relative;
+}
+.verse.hit{border-color:var(--zhu);border-width:1px;background:#FFFBF5}
+.verse.hit::before{
+  content:attr(data-badge);position:absolute;top:-10px;left:22px;background:var(--zhu);color:#fff;
+  font-size:11px;letter-spacing:.16em;padding:2px 10px;border-radius:20px;
+}
+.verse .vh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.verse .vn{font-family:var(--serif);font-size:16px;color:var(--zhu);letter-spacing:.06em}
+.verse .vt{font-family:var(--serif);font-size:22px;line-height:2;letter-spacing:.05em}
+.verse .vs{font-size:13px;color:var(--ink2);line-height:1.9;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.verse .vs b{color:var(--ink3);font-weight:400;font-size:12px;margin-right:6px}
+.verse.secondary{opacity:.72}
+
+/* 六爻表 */
+.zhuangbar{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:18px}
+.zb{background:var(--card);padding:13px 16px}
+.zb .k{font-size:11px;color:var(--ink3);letter-spacing:.1em}
+.zb .v{font-family:var(--serif);font-size:16.5px;margin-top:3px;letter-spacing:.05em}
+.zb .v small{font-family:var(--sans);font-size:11px;color:var(--ink3);margin-left:5px}
+
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table.yao{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+table.yao th{
+  font-weight:400;font-size:11px;color:var(--ink3);letter-spacing:.1em;
+  padding:10px 8px;border-bottom:1px solid var(--line);text-align:center;background:var(--card2);
+}
+table.yao td{padding:9px 8px;border-bottom:1px solid var(--line2);text-align:center;vertical-align:middle}
+table.yao tr:last-child td{border-bottom:none}
+table.yao tr.isShi td{background:var(--zhu-bg)}
+table.yao tr.isYing td{background:var(--jade-bg)}
+table.yao td.pos{font-family:var(--serif);font-size:13px;letter-spacing:.04em}
+table.yao .bar{display:inline-flex;gap:2px;width:34px;vertical-align:middle}
+table.yao .bar i{height:7px;background:var(--ink);border-radius:1px;flex:1}
+table.yao .bar.y i:last-child{display:none}
+table.yao tr.mv .bar i{background:var(--zhu)}
+.tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:4px;line-height:1.6;letter-spacing:.04em}
+.tag.z{background:var(--zhu);color:#fff}
+.tag.j{background:var(--jade);color:#fff}
+.tag.g{background:var(--gold-bg);color:var(--gold)}
+.tag.m{background:var(--line2);color:var(--ink2)}
+.tag.w{background:var(--jade-bg);color:var(--jade)}
+.tag.k{background:var(--zhu-bg);color:var(--zhu)}
+.fu{display:block;font-size:10.5px;color:var(--ink3);margin-top:2px}
+.bian{font-size:12px;color:var(--zhu)}
+.bian small{display:block;color:var(--ink3);font-size:10.5px}
+.dim{color:var(--ink3);font-size:12px}
+
+/* 对照 */
+.selfbox{margin-top:16px;display:grid;gap:14px}
+.selfbox .field{margin:0}
+.saved{font-size:12.5px;color:var(--jade);margin-top:10px}
+
+/* 记录 */
+.reclist{display:grid;gap:12px;margin-top:8px}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:15px 18px;cursor:pointer;transition:.16s;text-align:left;width:100%}
+.rec:hover{border-color:var(--zhu2);transform:translateX(2px)}
+.rec .t{font-family:var(--serif);font-size:15px;line-height:1.7}
+.rec .m{font-size:11.5px;color:var(--ink3);margin-top:6px;display:flex;gap:12px;flex-wrap:wrap}
+.empty{text-align:center;padding:60px 20px;color:var(--ink3);font-size:13.5px}
+
+/* ========== 知识面板 ========== */
+.side{
+  border-left:1px solid var(--line);background:#FBF8F0;
+  height:100vh;position:sticky;top:0;display:flex;flex-direction:column;
+}
+.side-h{padding:20px 22px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.side-h b{font-family:var(--serif);font-size:15px;font-weight:400;letter-spacing:.12em}
+.side-h span{font-size:11px;color:var(--ink3)}
+.side-b{flex:1;overflow-y:auto;padding:16px 22px 40px}
+.side-b::-webkit-scrollbar{width:5px}
+.side-b::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.kgroup{margin-bottom:20px}
+.kgroup h4{font-size:10.5px;color:var(--ink3);letter-spacing:.16em;font-weight:400;margin-bottom:7px}
+.kitem{
+  display:block;width:100%;text-align:left;padding:6px 9px;border-radius:6px;
+  font-size:13px;color:var(--ink2);transition:.14s;
+}
+.kitem:hover{background:var(--line2);color:var(--ink)}
+.kitem.on{background:var(--ink);color:var(--paper)}
+.kdetail .kback{
+  font-size:12px;color:var(--ink3);padding:4px 0 14px;display:block;
+}
+.kdetail .kback:hover{color:var(--zhu)}
+.kdetail h3{font-family:var(--serif);font-size:19px;font-weight:400;letter-spacing:.08em;margin-bottom:14px}
+.kdetail .kbody{font-size:13.5px;line-height:1.95;color:var(--ink2)}
+.kdetail .kbody p+p{margin-top:11px}
+.kdetail .kbody strong{color:var(--ink);font-weight:500}
+.kdetail .kbody em{font-style:normal;color:var(--zhu)}
+.kdetail .kbody .lit{
+  font-family:var(--serif);color:var(--ink);background:var(--card2);
+  padding:10px 14px;border-radius:8px;display:block;margin:10px 0;line-height:1.9;
+}
+.side-toggle{display:none}
+
+/* ========== 响应式 ========== */
+@media (max-width:1080px){
+  .shell{grid-template-columns:1fr}
+  .side{
+    position:fixed;left:0;right:0;bottom:0;top:auto;height:72vh;z-index:60;
+    border-left:none;border-top:1px solid var(--line);border-radius:16px 16px 0 0;
+    transform:translateY(100%);transition:transform .3s cubic-bezier(.3,.9,.3,1);
+    box-shadow:0 -8px 40px rgba(35,32,26,.12);
+  }
+  .side.open{transform:none}
+  .side-toggle{
+    display:flex;position:fixed;right:18px;bottom:18px;z-index:55;
+    align-items:center;gap:7px;padding:11px 17px;border-radius:30px;
+    background:var(--ink);color:var(--paper);font-size:13px;letter-spacing:.06em;
+    box-shadow:0 6px 24px rgba(35,32,26,.22);
+  }
+  .castgrid{grid-template-columns:1fr}
+  .coins{position:static}
+  .hexpair{grid-template-columns:1fr;gap:18px}
+  .arrowmid .a{transform:rotate(90deg);display:inline-block}
+}
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  h1{font-size:22px}
+  .methods{grid-template-columns:1fr}
+  .relations{grid-template-columns:1fr}
+  .zhuangbar{grid-template-columns:1fr 1fr}
+  .verse{padding:20px}
+  .verse .vt{font-size:19px}
+  .hexpair .hcard .sym{font-size:48px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+<main class="main">
+
+<div class="top"><div class="wrap">
+  <div class="brand"><b>占</b><span>六爻纳甲 · 周易本经</span></div>
+  <nav class="nav">
+    <button data-go="ask" class="on">起卦</button>
+    <button data-go="hist">记录</button>
+  </nav>
+</div></div>
+
+<div class="wrap">
+
+<!-- ============ 起卦 ============ -->
+<section class="view on" id="v-ask">
+  <div class="askbox">
+    <h1>有事要决，起一卦</h1>
+    <p class="lead">
+      这里只给<span class="term" data-k="yuanze">原始的卦与装卦结果</span>，不给吉凶断语，也不指定
+      <span class="term" data-k="yongshen">用神</span>。哪一爻对应你的事，由你判断。
+    </p>
+
+    <div style="margin-top:34px">
+      <div class="field">
+        <label>所问何事<span class="req">*</span></label>
+        <textarea id="in-q" rows="3" placeholder="写清对象、时间窗、可选项。例：未来三个月内，接受 A 公司 offer 还是留在现职，哪条路更利于技能积累。"></textarea>
+        <p class="hint" style="margin-top:8px">一事一占。问题写得含糊，卦也就含糊——这不是玄虚话，是操作层面的事实。</p>
+      </div>
+
+      <div class="field">
+        <label>你怎么判断好坏（选填）</label>
+        <textarea id="in-b" rows="2" placeholder="例：三个月后回看，是否拿到更核心的项目、收入是否不降。"></textarea>
+        <p class="hint" style="margin-top:8px">先写下标准，一个月后才有得对照。<span class="term" data-k="barnum">为什么这一步重要</span></p>
+      </div>
+
+      <div class="field">
+        <label>起卦法</label>
+        <div class="methods">
+          <button class="method on" data-m="coin">
+            <b>三钱法</b>
+            <span>三枚铜钱，摇六次。六爻标准起卦法，四象概率对称</span>
+          </button>
+          <button class="method" data-m="yarrow">
+            <b>大衍十八变</b>
+            <span>五十蓍草，分二挂一揲四归奇，三变一爻。偏老阳</span>
+          </button>
+        </div>
+      </div>
+
+      <button class="gobtn" id="btn-start" disabled>开 始 摇 卦</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="know">
+      <div class="know-t">这一页在做什么</div>
+      <p>起卦只是取一个截面：<strong>这件事此刻的结构</strong>。它看不到你的大运流年，也不是人生判词。</p>
+      <p>页面右侧是术语词典，正文里带虚线的词都能点开。看懂术语，就能自己读卦。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 摇卦 ============ -->
+<section class="view" id="v-cast">
+  <div class="cast-stage">
+    <div class="qhead"><small>所问</small><span id="cast-q"></span></div>
+    <div class="castgrid">
+      <div>
+        <div class="slots" id="slots"></div>
+        <div class="castact">
+          <button class="gobtn" id="btn-cast">摇 第 一 爻</button>
+        </div>
+      </div>
+      <div class="coins">
+        <div class="coinrow" id="coinrow">
+          <div class="coin">乾</div><div class="coin">乾</div><div class="coin">乾</div>
+        </div>
+        <div class="coinres" id="coinres"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 结果 ============ -->
+<section class="view" id="v-result">
+  <div id="result-body"></div>
+</section>
+
+<!-- ============ 记录 ============ -->
+<section class="view" id="v-hist">
+  <div class="sec" style="margin-top:36px">
+    <div class="sec-h"><em>ARCHIVE</em><h2>起卦记录</h2><i id="hist-count"></i></div>
+    <div class="reclist" id="reclist"></div>
+  </div>
+</section>
+
+</div>
+</main>
+
+<!-- ============ 知识面板 ============ -->
+<aside class="side" id="side">
+  <div class="side-h"><b>术语 · 知识</b><span id="side-sub">点击正文中的虚线词</span></div>
+  <div class="side-b" id="side-body"></div>
+</aside>
+<button class="side-toggle" id="side-toggle">术语</button>
+</div>
+
+<script>
+const HEX = /*__HEX_DATA__*/;
+</script>
+<script>
+/* =========================================================
+   干支 / 历法
+   ========================================================= */
+const GAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+const ZHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const ZHI_WX = {子:'水',丑:'土',寅:'木',卯:'木',辰:'土',巳:'火',午:'火',未:'土',申:'金',酉:'金',戌:'土',亥:'水'};
+const WX_SHENG = {木:'火',火:'土',土:'金',金:'水',水:'木'};   // A 生 B
+const WX_KE    = {木:'土',土:'水',水:'火',火:'金',金:'木'};   // A 克 B
+
+const GONG = {
+  乾:['乾','姤','遁','否','观','剥','晋','大有'],
+  兑:['兑','困','萃','咸','蹇','谦','小过','归妹'],
+  离:['离','旅','鼎','未济','蒙','涣','讼','同人'],
+  震:['震','豫','解','恒','升','井','大过','随'],
+  巽:['巽','小畜','家人','益','无妄','噬嗑','颐','蛊'],
+  坎:['坎','节','屯','既济','革','丰','明夷','师'],
+  艮:['艮','贲','大畜','损','睽','履','中孚','渐'],
+  坤:['坤','复','临','泰','大壮','夬','需','比'],
+};
+const SHI_AT   = [6,1,2,3,4,5,4,3];
+const GONG_WX  = {乾:'金',兑:'金',离:'火',震:'木',巽:'木',坎:'水',艮:'土',坤:'土'};
+const NAJIA = {
+  乾:{in:['甲','子','寅','辰'], out:['壬','午','申','戌']},
+  震:{in:['庚','子','寅','辰'], out:['庚','午','申','戌']},
+  坎:{in:['戊','寅','辰','午'], out:['戊','申','戌','子']},
+  艮:{in:['丙','辰','午','申'], out:['丙','戌','子','寅']},
+  巽:{in:['辛','丑','亥','酉'], out:['辛','未','巳','卯']},
+  离:{in:['己','卯','丑','亥'], out:['己','酉','未','巳']},
+  兑:{in:['丁','巳','卯','丑'], out:['丁','亥','酉','未']},
+  坤:{in:['乙','未','巳','卯'], out:['癸','丑','亥','酉']},
+};
+const LIUSHEN = ['青龙','朱雀','勾陈','螣蛇','白虎','玄武'];
+const LS_START = dg => ({甲:0,乙:0,丙:1,丁:1,戊:2,己:3,庚:4,辛:4,壬:5,癸:5})[dg];
+const JIN = {寅:'卯',巳:'午',申:'酉',亥:'子',丑:'辰',辰:'未',未:'戌',戌:'丑'};
+
+/* 卦名 → 索引 */
+const BY_NAME = {}, BY_BIN = {};
+HEX.forEach(h => { BY_NAME[h.name] = h; BY_BIN[h.bin] = h; });
+
+function gongOf(name){
+  for (const g in GONG){
+    const i = GONG[g].indexOf(name);
+    if (i >= 0) return {gong:g, wx:GONG_WX[g], idx:i, shi:SHI_AT[i]};
+  }
+  return null;
+}
+
+/* ---- 太阳黄经（Meeus 低精度，误差 < 0.01°） ---- */
+function sunLongitude(jd){
+  const T = (jd - 2451545.0) / 36525;
+  const L0 = 280.46646 + 36000.76983*T + 0.0003032*T*T;
+  const M  = 357.52911 + 35999.05029*T - 0.0001537*T*T;
+  const Mr = M*Math.PI/180;
+  const C  = (1.914602 - 0.004817*T - 0.000014*T*T)*Math.sin(Mr)
+           + (0.019993 - 0.000101*T)*Math.sin(2*Mr)
+           + 0.000289*Math.sin(3*Mr);
+  const om = 125.04 - 1934.136*T;
+  const lam = L0 + C - 0.00569 - 0.00478*Math.sin(om*Math.PI/180);
+  return ((lam % 360) + 360) % 360;
+}
+function toJD(d){ return d.getTime()/86400000 + 2440587.5; }
+function seekDeg(year, target, m, day){
+  let jd = toJD(new Date(year, m-1, day, 12));
+  for (let i=0;i<10;i++){
+    const d = ((target - sunLongitude(jd) + 540) % 360) - 180;
+    if (Math.abs(d) < 1e-6) break;
+    jd += d * 365.2422 / 360;
+  }
+  return jd;
+}
+
+/* 月建：以节气（太阳黄经 15° 倍数）为界，立春 315° 起寅月 */
+const YUE_ZHI = ['寅','卯','辰','巳','午','未','申','酉','戌','亥','子','丑'];
+function monthZhi(d){
+  const lam = sunLongitude(toJD(d));
+  const a = ((lam - 315) % 360 + 360) % 360;
+  return YUE_ZHI[Math.floor(a/30)];
+}
+/* 年干支：立春换年 */
+function yearGZ(d){
+  const y = d.getFullYear();
+  const lc = seekDeg(y, 315, 2, 4);
+  const yy = toJD(d) >= lc ? y : y - 1;
+  const i = ((yy - 4) % 60 + 60) % 60;
+  return GAN[i%10] + ZHI[i%12];
+}
+/* 日干支：以 1970-01-01 为基准，偏移 17（经 1949-10-01 甲子日校验） */
+function dayGZ(d){
+  const days = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())/86400000);
+  const i = ((days + 17) % 60 + 60) % 60;
+  return GAN[i%10] + ZHI[i%12];
+}
+const XUN_KONG = ['戌亥','申酉','午未','辰巳','寅卯','子丑'];
+function xunKong(gz){
+  const gi = GAN.indexOf(gz[0]), zi = ZHI.indexOf(gz[1]);
+  let n = 0;
+  while (!(n%10===gi && n%12===zi)) n++;
+  const head = Math.floor(n/10)*10;          // 旬首在六十甲子中的序号
+  const used = new Set();
+  for (let k=0;k<10;k++) used.add(ZHI[(head+k)%12]);
+  const kong = ZHI.filter(z => !used.has(z));
+  return kong;
+}
+
+/* =========================================================
+   随机
+   ========================================================= */
+function randInt(n){                       // [0, n)
+  const b = new Uint32Array(1);
+  crypto.getRandomValues(b);
+  return b[0] % n;
+}
+/* 三钱：背=3 字=2，三背老阳9、二背少阴8、一背少阳7、三字老阴6 */
+function tossCoins(){
+  const coins = [0,1,2].map(() => randInt(2) ? 'back' : 'face');
+  const backs = coins.filter(c => c === 'back').length;
+  const v = [6,7,8,9][backs];              // 0背→6, 1背→7, 2背→8, 3背→9
+  return {coins, backs, v};
+}
+/* 大衍：三变成一爻 */
+function tossYarrow(){
+  let n = 49, steps = [];
+  for (let b=0;b<3;b++){
+    const a = 1 + randInt(Math.max(1, n-2));
+    const left = a, right = n - a - 1;
+    const lr = left % 4 || 4;
+    const rr = right % 4 || 4;
+    const gui = 1 + lr + rr;
+    steps.push({n, left, right:right+1, lr, rr, gui});
+    n = n - gui;
+  }
+  return {v: n/4, steps};
+}
+
+/* =========================================================
+   装卦
+   ========================================================= */
+function liuQin(gongWx, yaoWx){
+  if (gongWx === yaoWx) return '兄弟';
+  if (WX_SHENG[yaoWx] === gongWx) return '父母';
+  if (WX_SHENG[gongWx] === yaoWx) return '子孙';
+  if (WX_KE[gongWx] === yaoWx) return '妻财';
+  if (WX_KE[yaoWx] === gongWx) return '官鬼';
+  return '—';
+}
+function najiaOf(hex, pos){                 // pos 1..6
+  const tri = pos <= 3 ? hex.lower : hex.upper;
+  const tbl = pos <= 3 ? NAJIA[tri].in : NAJIA[tri].out;
+  return {gan:tbl[0], zhi:tbl[pos % 3 === 0 ? 3 : pos % 3]};
+}
+function wxOf(zhi){ return ZHI_WX[zhi]; }
+
+function buildCast(hex, lines, day){
+  const g = gongOf(hex.name);
+  const dgz = dayGZ(day);
+  const yue = monthZhi(day);
+  const kong = xunKong(dgz);
+  const ls0 = LS_START(dgz[0]);
+
+  const rows = [];
+  const present = new Set();
+  for (let p=1;p<=6;p++){
+    const {gan, zhi} = najiaOf(hex, p);
+    const wx = wxOf(zhi);
+    const lq = liuQin(g.wx, wx);
+    present.add(lq);
+    rows.push({
+      pos:p, gan, zhi, wx, lq,
+      liushen: LIUSHEN[(ls0 + p - 1) % 6],
+      isShi: p === g.shi,
+      isYing: p === ((g.shi + 2) % 6 + 1),
+      kong: kong.includes(zhi),
+      moving: lines[p-1].v === 6 || lines[p-1].v === 9,
+      v: lines[p-1].v,
+    });
+  }
+  /* 伏神：本宫首卦中，本卦所缺的六亲 */
+  const pure = BY_NAME[GONG[g.gong][0]];
+  for (let p=1;p<=6;p++){
+    const {gan, zhi} = najiaOf(pure, p);
+    const lq = liuQin(g.wx, wxOf(zhi));
+    if (!present.has(lq)){
+      rows[p-1].fu = {lq, gan, zhi};
+      present.add(lq);
+    }
+  }
+  /* 动爻所化 */
+  const changedHex = hex2(lines).changed;
+  rows.forEach(r => {
+    if (!r.moving) return;
+    const {gan, zhi} = najiaOf(changedHex, r.pos);
+    const wx = wxOf(zhi);
+    r.bian = {gan, zhi, wx, lq: liuQin(g.wx, wx)};   // 六亲仍以本卦卦宫为准
+    if (r.wx === wx){
+      if (JIN[r.zhi] === zhi) r.bian.note = '化进神';
+      else if (JIN[zhi] === r.zhi) r.bian.note = '化退神';
+      else r.bian.note = '化比和';
+    } else if (WX_SHENG[wx] === r.wx) r.bian.note = '化回头生';
+    else if (WX_KE[wx] === r.wx) r.bian.note = '化回头克';
+    else if (WX_SHENG[r.wx] === wx) r.bian.note = '化泄气';
+    else r.bian.note = '化耗身';
+  });
+  return {gong:g, dgz, yue, kong, rows};
+}
+function hex2(lines){
+  const bin = lines.map(l =>
+    (l.v === 7 || l.v === 9) ? '1' : '0'
+  ).join('');
+  const bin2 = lines.map(l =>
+    l.v === 6 ? '1' : (l.v === 9 ? '0' : (l.v === 7 ? '1' : '0'))
+  ).join('');
+  return {primary: BY_BIN[bin], changed: BY_BIN[bin2], bin, bin2};
+}
+
+/* 日月对爻的作用 */
+function relation(yaoWx, refWx){
+  if (yaoWx === refWx) return '比和';
+  if (WX_SHENG[refWx] === yaoWx) return '生';
+  if (WX_SHENG[yaoWx] === refWx) return '泄';
+  if (WX_KE[refWx] === yaoWx) return '克';
+  return '耗';
+}
+
+/* =========================================================
+   朱熹《易学启蒙·考变占》七例
+   ========================================================= */
+function zhuXi(mv, lines, pri, chg){
+  const n = mv.length;
+  const name = p => pri.yao[p-1].pos;
+  switch(n){
+    case 0:
+      return {rule:'六爻皆静', why:'六爻无一爻发动。事情还稳稳停在本卦的局面里，直接读本卦卦辞。',
+        read:[{hex:'pri', type:'guaCi', label:'本卦卦辞', main:true}]};
+    case 1: {
+      const p = mv[0];
+      return {rule:'一爻动', why:'只有一爻发动。古筮例（《左传》《国语》）绝大多数属此类，取这一动爻的爻辞。',
+        read:[{hex:'pri', type:'yao', p, label:'本卦 '+name(p)+' 爻辞', main:true}]};
+    }
+    case 2: {
+      const [a,b] = mv.slice().sort((x,y)=>x-y);
+      return {rule:'二爻动', why:'两爻发动。两爻爻辞并读，以位置在上的那一爻为主。朱子自注「经传无文，以例推之」。',
+        read:[
+          {hex:'pri', type:'yao', p:b, label:'本卦 '+name(b)+' 爻辞（主）', main:true},
+          {hex:'pri', type:'yao', p:a, label:'本卦 '+name(a)+' 爻辞（辅）'}
+        ]};
+    }
+    case 3: {
+      const lower = mv.includes(1);       // 初爻变属前十，主贞
+      return {rule:'三爻动', why:'三爻发动，局面正好一半在本卦、一半已到变卦。本卦卦辞与之卦卦辞并读。'
+        + (lower ? '初爻在变，属「前十卦主贞」，以本卦为主。' : '初爻不变，属「后十卦主悔」，以之卦为主。'),
+        read: lower
+          ? [{hex:'pri', type:'guaCi', label:'本卦卦辞（主）', main:true},
+             {hex:'chg', type:'guaCi', label:'之卦卦辞（辅）'}]
+          : [{hex:'chg', type:'guaCi', label:'之卦卦辞（主）', main:true},
+             {hex:'pri', type:'guaCi', label:'本卦卦辞（辅）'}]};
+    }
+    case 4: {
+      const still = [1,2,3,4,5,6].filter(p => !mv.includes(p));
+      const [a,b] = still;
+      return {rule:'四爻动', why:'四爻发动，局面已移到变卦。回头看之卦里两条没动的爻，以位置在下者为主。',
+        read:[
+          {hex:'chg', type:'yao', p:a, label:'之卦 '+chg.yao[a-1].pos+' 爻辞（主）', main:true},
+          {hex:'chg', type:'yao', p:b, label:'之卦 '+chg.yao[b-1].pos+' 爻辞（辅）'}
+        ]};
+    }
+    case 5: {
+      const still = [1,2,3,4,5,6].filter(p => !mv.includes(p))[0];
+      return {rule:'五爻动', why:'五爻发动，只剩一条没动。读之卦里那条唯一不变的爻辞。',
+        read:[{hex:'chg', type:'yao', p:still, label:'之卦 '+chg.yao[still-1].pos+' 爻辞', main:true}]};
+    }
+    default: {
+      if (pri.name === '乾')
+        return {rule:'六爻皆动 · 乾', why:'六爻全变。乾卦是例外，不读变卦，读「用九」。',
+          read:[{hex:'pri', type:'yong', label:'乾 · 用九', main:true}]};
+      if (pri.name === '坤')
+        return {rule:'六爻皆动 · 坤', why:'六爻全变。坤卦是例外，不读变卦，读「用六」。',
+          read:[{hex:'pri', type:'yong', label:'坤 · 用六', main:true}]};
+      return {rule:'六爻皆动', why:'六爻全变，局面整个翻过去了。读之卦卦辞（乾坤二卦另有「用」辞，此处不适用）。',
+        read:[{hex:'chg', type:'guaCi', label:'之卦卦辞', main:true}]};
+    }
+  }
+}
+
+/* =========================================================
+   知识库
+   ========================================================= */
+const TRI = {
+  乾:{s:'天', d:'刚健、不息。为父、为君、为首、为圆、为金。方位西北。'},
+  兑:{s:'泽', d:'喜悦、口舌、毁折。为少女、为口、为巫、为刚卤。方位正西。'},
+  离:{s:'火', d:'光明、附丽、文明。为中女、为目、为电、为甲胄、为戈兵。方位正南。'},
+  震:{s:'雷', d:'动、惊、奋起。为长男、为足、为龙、为大涂、为决躁。方位正东。'},
+  巽:{s:'风', d:'入、顺、无孔不入。为长女、为股、为木、为绳直、为进退。方位东南。'},
+  坎:{s:'水', d:'险陷、隐伏、流动。为中男、为耳、为沟渎、为盗、为心病。方位正北。'},
+  艮:{s:'山', d:'止、阻、静止。为少男、为手、为门阙、为果蔬、为阍寺。方位东北。'},
+  坤:{s:'地', d:'柔顺、承载、厚德。为母、为臣、为腹、为方、为土。方位西南。'},
+};
+
+const KNOW = {
+  yuanze:{t:'这个应用给什么、不给什么',g:'总则',d:
+    '<p><strong>给：</strong>本卦、变卦、动爻、互错综；卦辞爻辞原文；按朱熹变占规则标出该读哪一条；六爻装卦的全部参数——八宫、世应、纳甲、六亲、六神、月建、日辰、旬空、动变。</p>'+
+    '<p><strong>不给：</strong>吉凶断语、成败概率、行动建议、整句白话翻译。也<strong>不指定用神</strong>。</p>'+
+    '<p>原因很简单：一旦指定用神，就等于替你完成了「卦 → 你的事」这一步映射，而这一步正是你要自己做的。</p>'},
+  barnum:{t:'为什么要先写下判断标准',g:'总则',d:
+    '<p>卦爻辞高度多义。乾九三「君子终日乾乾，夕惕若」——焦虑的人读成警告，得意的人读成勉励，同一句话能对上任何一种处境。这叫巴纳姆效应。</p>'+
+    '<p>先写下「我的选项是什么、我怎么算好」，事后才有得核对。否则你只是在卦里找自己想听的那句。</p>'+
+    '<p>这不是玄学问题，是方法问题：<em>可证伪，才有信息量。</em></p>'},
+
+  'ben-gua':{t:'本卦',g:'卦象',d:
+    '<p>起卦时得到的这一卦，代表事情<strong>当下的局面</strong>。</p>'+
+    '<p>朱熹说「本卦为贞」，贞是正、是体、是现在。它描述的是你按下起卦键那一刻，这件事的结构长什么样。</p>'},
+  'bian-gua':{t:'变卦（之卦）',g:'卦象',d:
+    '<p>老阳（九）变阴、老阴（六）变阳，动爻全部翻转后得到的新卦，代表事情<strong>正在变成的样子</strong>。</p>'+
+    '<p>朱熹说「变卦为悔」，悔是后续、是走向。古书里写作「某卦之某卦」，如「乾之坤」。</p>'},
+  'dong-yao':{t:'动爻',g:'卦象',d:
+    '<p>三枚铜钱全背得<strong>老阳（九）</strong>，全字得<strong>老阴（六）</strong>。这两者会变，称为动爻。</p>'+
+    '<p>一卦可以没有动爻（六爻皆静），也可以六爻全动。动爻标记的是<em>这件事「动在哪一层」</em>。</p>'+
+    '<p>三钱法中，每一爻成为动爻的概率都是 1/4；六个爻平均出现 1.5 个动爻。</p>'},
+  'hu-gua':{t:'互卦',g:'卦象',d:
+    '<p>取本卦的二、三、四爻为下卦，三、四、五爻为上卦，叠成一个新卦。</p>'+
+    '<p>传统上视为事情的<strong>中间过程</strong>——从本卦走到变卦，中间经过什么。</p>'},
+  'cuo-gua':{t:'错卦',g:'卦象',d:
+    '<p>六爻阴阳全部反转所得的卦，又称「旁通」。是这一卦的<strong>正对面</strong>。</p>'},
+  'zong-gua':{t:'综卦',g:'卦象',d:
+    '<p>把整卦上下颠倒过来看，又称「反卦」「覆卦」。同一件事<strong>从另一头看</strong>。</p>'+
+    '<p>《序卦传》把六十四卦两两相耦，多数就是综卦关系。</p>'},
+
+  'zhu-xi':{t:'朱熹考变占：该读哪一条',g:'经文',d:
+    '<p>卦有六爻，卦辞一条、爻辞六条，到底读哪一条？<strong>《周易》经文本身没有交代。</strong></p>'+
+    '<p>南宋朱熹在《易学启蒙·考变占》里，参照《左传》《国语》的春秋筮例，按动爻条数定了七条规则。八百年来最通行，本应用用的就是这套。</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2"><li>零爻动：读本卦卦辞</li><li>一爻动：读本卦该动爻之爻辞</li><li>二爻动：读本卦两动爻之爻辞，<em>以上爻为主</em></li><li>三爻动：本卦、之卦卦辞并读，<em>前三爻变主本卦，否则主之卦</em></li><li>四爻动：读之卦两不变爻，<em>以下爻为主</em></li><li>五爻动：读之卦唯一不变之爻</li><li>六爻动：乾读用九、坤读用六，余卦读之卦卦辞</li></ul>'+
+    '<p>底下的道理是一贯的：<strong>变得少，事还在本卦的局面里；变得过半，局面已移到之卦；三爻变刚好一半，两边并读。</strong></p>'+
+    '<p>别家也有说法（如南怀瑾一系「两爻动取阴爻」「三爻动取中间一爻」，高亨另立「宜变之爻」）。<em>选定一家就别再换</em>，否则只会变成看了结果挑流派。</p>'},
+  'gua-ci':{t:'卦辞',g:'经文',d:'<p>系于卦名之下的一卦总纲，如乾「元，亨，利，贞」。古人认为是一卦的「彖」，即总判断。</p>'},
+  'yao-ci':{t:'爻辞',g:'经文',d:'<p>系于六爻各自之下的一句。爻辞常借具体史事或物象说话，字面与所指往往隔一层——正是这层距离，留给读卦的人自己去接。</p>'},
+  'tuan':{t:'彖传',g:'经文',d:'<p>战国人解卦辞的文字，解释一卦的卦体、卦德、卦象如何推出这个判断。属《易传》「十翼」之一。</p>'},
+  'da-xiang':{t:'大象传',g:'经文',d:'<p>以「君子以……」的句式，把上下卦象转成人的行为准则。如乾「天行健，君子以自强不息」。</p>'+
+    '<p>这是《易》从占筮书走向修养书的关键一步：卦不再只是判吉凶，而成了一面照自己的镜子。</p>'},
+  'xiao-xiang':{t:'小象传',g:'经文',d:'<p>逐条解释爻辞的短句，多从爻位、应比、承乘立说。读爻辞时对照着看，能知道古人为什么这么解。</p>'},
+
+  'ba-gong':{t:'八宫',g:'纳甲',d:
+    '<p>六十四卦分属乾、兑、离、震、巽、坎、艮、坤八宫，每宫八卦，依次为：本宫、一世、二世、三世、四世、五世、游魂、归魂。</p>'+
+    '<p>定宫是为了取<strong>卦宫五行</strong>——六亲全靠它推。宫五行：乾兑金、离火、震巽木、坎水、艮坤土。</p>'},
+  'shi-ying':{t:'世爻 / 应爻',g:'纳甲',d:
+    '<p>每卦有一世爻、一应爻，二者相隔三位（世 1 应 4，世 2 应 5，世 3 应 6，反之亦然）。</p>'+
+    '<p><strong>世爻</strong>代表求测者（我方）；<strong>应爻</strong>代表所问之事、对方或外部环境。</p>'+
+    '<p>这是六爻最聪明的一处设计：它把「我 / 对方」做成了两个固定槽位，你只要把自己的事填进去，主客关系就自动成立了。</p>'},
+  'na-jia':{t:'纳甲',g:'纳甲',d:
+    '<p>把天干地支装进六爻，让每一爻都有时间与方位的坐标。西汉<strong>京房</strong>所创，是六爻与《周易》经文分道扬镳的起点。</p>'+
+    '<p>规则按内外卦查表：乾内卦纳甲子寅辰、外卦纳壬午申戌；坤内卦纳乙未巳卯、外卦纳癸丑亥酉……「纳甲装卦歌」背的就是这个。</p>'},
+  'liu-qin':{t:'六亲',g:'纳甲',d:
+    '<p>以<strong>卦宫五行</strong>为「我」，按生克给每一爻定角色：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>父母</strong>（生我）：长辈、文书、房屋、车辆、学业</li><li><strong>兄弟</strong>（同我）：同辈、朋友、竞争者、破财</li><li><strong>子孙</strong>（我生）：子女、下属、医药、解忧、僧道</li><li><strong>妻财</strong>（我克）：财物、妻妾、佣人</li><li><strong>官鬼</strong>（克我）：工作、功名、官司、疾病、丈夫</li></ul>'+
+    '<p>问什么事，就自己认领哪个六亲——<em>这一步本应用不代劳</em>。</p>'},
+  'liu-shen':{t:'六神',g:'纳甲',d:
+    '<p>青龙、朱雀、勾陈、螣蛇、白虎、玄武，按<strong>日干</strong>起于初爻，向上循环：甲乙日青龙起，丙丁朱雀起，戊勾陈，己螣蛇，庚辛白虎，壬癸玄武。</p>'+
+    '<p>六神只给<strong>情状色彩</strong>，不决定吉凶：青龙主喜庆正财，朱雀主言语文书口舌，勾陈主田土迟滞，螣蛇主虚惊怪异缠绕，白虎主刚猛血光伤病，玄武主暗昧隐私盗失。</p>'+
+    '<p>单看六神没有意义，要与六亲配合着读。</p>'},
+  'fu-shen':{t:'伏神',g:'纳甲',d:
+    '<p>本卦六爻里没有出现的六亲，伏在本宫首卦对应爻位之下，称伏神，上面的爻叫飞神。</p>'+
+    '<p>它表示这件事所依赖的那个要素<strong>当前不显</strong>——没浮到台面上，但并非不存在。</p>'},
+  'yue-jian':{t:'月建',g:'时间',d:
+    '<p>起卦当日所处「节气月」的地支。注意：<strong>以节气为界，不是农历初一</strong>。立春起寅月，惊蛰起卯月，清明起辰月……</p>'+
+    '<p>月建管一月的旺衰，古书称「提纲」。这一条是同类网页最容易算错的地方——用农历月定月建，整张表就偏了。</p>'},
+  'ri-chen':{t:'日辰',g:'时间',d:
+    '<p>起卦当日的干支。日辰管一日之令，能生克冲合卦中任何一爻，古书称「主宰」。与月建合称「日月」，是一卦旺衰的底气。</p>'},
+  'xun-kong':{t:'旬空',g:'时间',d:
+    '<p>六十甲子每十个为一旬，一旬十日只配十个地支，剩下两个没配上，就是<strong>空亡</strong>。如甲子旬空戌亥，甲寅旬空子丑。</p>'+
+    '<p>空不是无：<em>旺相逢空，等出空填实的日子就有应；休囚逢空，才是真落空。</em></p>'},
+  'wang-shuai':{t:'旺衰（日月对爻）',g:'时间',d:
+    '<p>一爻的力量看日月。本应用给出五种关系，只定位、不判吉凶：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>比和</strong>：日月与爻同五行，最有力</li><li><strong>生</strong>：日月生爻，得助</li><li><strong>泄</strong>：爻生日月，力被抽走</li><li><strong>耗</strong>：爻克日月，力被牵制</li><li><strong>克</strong>：日月克爻，受制</li></ul>'+
+    '<p>月建管「得不得令」，日辰管「当不当日」，两者要合看。</p>'},
+  'dong-bian':{t:'动变（化进退化回头）',g:'纳甲',d:
+    '<p>动爻变出的那一爻叫<strong>变爻</strong>。变爻与本爻的关系，是六爻最考功夫的一层：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>化回头生</strong>：变爻生本爻，越变越有力</li><li><strong>化回头克</strong>：变爻克本爻，越变越受损</li><li><strong>化进神</strong>：同五行顺进（寅化卯、丑化辰），渐旺</li><li><strong>化退神</strong>：同五行逆退（卯化寅、辰化丑），渐衰</li></ul>'+
+    '<p>注意：变爻的<strong>六亲仍以本卦卦宫为准</strong>，不换成变卦的卦宫。这是新手最常犯的错。</p>'},
+  'yao-wei':{t:'爻位',g:'卦象',d:
+    '<p>六爻自下而上，位置本身就是信息：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>初</strong>：始、下、基层</li><li><strong>二</strong>：内、臣、宅</li><li><strong>三</strong>：危、过渡（《易》多言三凶）</li><li><strong>四</strong>：近君、外、多惧</li><li><strong>五</strong>：君、尊、多功</li><li><strong>上</strong>：极、终、退位</li></ul>'+
+    '<p>阳爻称九、阴爻称六，故有初九、六二、上六之称。</p>'},
+  'yongshen':{t:'用神（本应用为什么不给）',g:'纳甲',d:
+    '<p>取用神，是问什么事就取哪个六亲为焦点：问财取<strong>妻财</strong>、问工作功名取<strong>官鬼</strong>、问文书学业取<strong>父母</strong>、问子女医药取<strong>子孙</strong>、问同辈竞争取<strong>兄弟</strong>、问自身看<strong>世爻</strong>。</p>'+
+    '<p>它是断卦的第一步，也是全书最考功夫的一步——取错了，后面推得再严密也是空的。</p>'+
+    '<p><strong>本应用刻意止步于装卦</strong>：六个六亲都摆在你面前，哪个对应你的事，由你认领。</p>'},
+  'shi-jian':{t:'起卦法：三钱 vs 大衍',g:'总则',d:
+    '<p>两种都是正统，差别在四象概率（传统理论值）：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>大衍揲蓍</strong>：老阳 3/16、少阴 7/16、少阳 5/16、老阴 1/16</li><li><strong>三钱法</strong>：老阳 1/8、少阴 3/8、少阳 3/8、老阴 1/8</li></ul>'+
+    '<p>三钱法里「某一爻会变」恰好是 1/4。大衍法在理想对称模型下也是 1/4——但真实的「随手分蓍」是离散均匀分布，残数类不可能正好对称，所以实际模拟出的老阳略偏高（约 21%）、老阴略偏低（约 5%），变爻率约 26%。这不是错误，是揲蓍法本身的物理性质。</p>'+
+    '<p>两者的实质差别在于：大衍法里老阳是老阴的三倍（合「阳主动、阴主静」），三钱法两者对称。朱熹早就注意到这点，《朱子语类》说「今人以三钱当揲蓍，不能极其变」。</p>'},
+};
+Object.keys(TRI).forEach(k => {
+  KNOW['tri-'+k] = {t:k+'卦 · '+TRI[k].s, g:'八卦象义', d:'<p>'+TRI[k].d+'</p>'};
+});
+
+/* =========================================================
+   UI 基础
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => (s||'').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const t = (k, txt) => '<span class="term" data-k="'+k+'">'+txt+'</span>';
+
+function go(view){
+  $$('.view').forEach(v => v.classList.remove('on'));
+  $('#v-'+view).classList.add('on');
+  $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.go === view));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ---- 知识面板 ---- */
+const KGROUPS = ['总则','卦象','经文','纳甲','时间','八卦象义'];
+let kIndexOpen = true;
+function renderKIndex(){
+  kIndexOpen = true;
+  $('#side-sub').textContent = '点击正文中的虚线词';
+  let h = '';
+  KGROUPS.forEach(g => {
+    const items = Object.entries(KNOW).filter(([,v]) => v.g === g);
+    if (!items.length) return;
+    h += '<div class="kgroup"><h4>'+g+'</h4>';
+    items.forEach(([k,v]) => {
+      h += '<button class="kitem" data-k="'+k+'">'+v.t+'</button>';
+    });
+    h += '</div>';
+  });
+  $('#side-body').innerHTML = h;
+  $('#side-body').scrollTop = 0;
+}
+function openKnow(k){
+  const e = KNOW[k];
+  if (!e) return;
+  kIndexOpen = false;
+  $('#side-sub').textContent = e.g;
+  $('#side-body').innerHTML =
+    '<div class="kdetail"><button class="kback">← 全部术语</button>'+
+    '<h3>'+e.t+'</h3><div class="kbody">'+e.d+'</div></div>';
+  $('#side-body').scrollTop = 0;
+  if (window.innerWidth <= 1080) $('#side').classList.add('open');
+}
+document.addEventListener('click', ev => {
+  const it = ev.target.closest('[data-k]');
+  if (it){ openKnow(it.dataset.k); return; }
+  if (ev.target.closest('.kback')){ renderKIndex(); return; }
+});
+$('#side-toggle').onclick = () => $('#side').classList.toggle('open');
+
+/* =========================================================
+   起卦流程
+   ========================================================= */
+let state = {
+  question:'', baseline:'', method:'coin',
+  lines:[], slotsFilled:0, day:null, ts:null
+};
+
+$('#in-q').oninput = e => {
+  state.question = e.target.value.trim();
+  $('#btn-start').disabled = !state.question;
+};
+$$('.method').forEach(b => b.onclick = () => {
+  $$('.method').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  state.method = b.dataset.m;
+});
+$$('.nav button').forEach(b => b.onclick = () => {
+  if (b.dataset.go === 'hist') renderHist();
+  go(b.dataset.go);
+});
+
+$('#btn-start').onclick = () => {
+  state.lines = [];
+  state.slotsFilled = 0;
+  state.day = new Date();
+  state.ts = state.day.getTime();
+  state.baseline = $('#in-b').value.trim();
+  $('#cast-q').textContent = state.question;
+  buildSlots();
+  $('#coinres').innerHTML = '';
+  const b = $('#btn-cast');
+  b.onclick = onCast;
+  b.disabled = false;
+  b.textContent = state.method === 'coin' ? '摇 第 一 爻' : '演 第 一 爻';
+  go('cast');
+};
+
+function buildSlots(){
+  const posName = ['初','二','三','四','五','上'];
+  let h = '';
+  for (let i=0;i<6;i++){
+    h += '<div class="slot" data-i="'+i+'">'+
+      '<span class="n">'+posName[i]+'</span>'+
+      '<span class="glyph n"><i></i><i></i></span>'+
+      '<span class="lbl"></span></div>';
+  }
+  $('#slots').innerHTML = h;
+}
+
+async function onCast(){
+  if (state.slotsFilled >= 6) return;
+  const btn = $('#btn-cast');
+  btn.disabled = true;
+
+  let res;
+  if (state.method === 'coin'){
+    $$('.coin').forEach(c => c.classList.add('spin'));
+    await sleep(620);
+    res = tossCoins();
+    $$('.coin').forEach((c,i) => {
+      c.classList.remove('spin');
+      const back = res.coins[i] === 'back';
+      c.classList.toggle('back', back);
+      c.textContent = back ? '背' : '字';
+    });
+    await sleep(240);
+    const names = {6:'老阴',7:'少阳',8:'少阴',9:'老阳'};
+    $('#coinres').innerHTML =
+      '<div class="num">'+res.backs+' 背 '+(3-res.backs)+' 字 · '+res.v+'</div>'+
+      '<div class="n2">'+names[res.v]+(res.v===6||res.v===9?' · 动爻':' · 静爻')+'</div>';
+    state.lines.push({v:res.v, coins:res.coins});
+  } else {
+    $$('.coin').forEach(c => c.classList.add('spin'));
+    await sleep(700);
+    res = tossYarrow();
+    $$('.coin').forEach(c => c.classList.remove('spin'));
+    const v = res.v;
+    $('#coinres').innerHTML =
+      '<div class="num">三变：'+res.steps.map(s => s.gui).join(' · ')+'</div>'+
+      '<div class="n2">余策 '+(v*4)+' ÷ 4 = '+v+' · '+(v===6?'老阴':v===7?'少阳':v===8?'少阴':'老阳')+(v===6||v===9?' · 动爻':' · 静爻')+'</div>';
+    state.lines.push({v:res.v, steps:res.steps});
+  }
+
+  const i = state.slotsFilled;
+  const el = $('.slot[data-i="'+i+'"]');
+  const yang = (state.lines[i].v === 7 || state.lines[i].v === 9);
+  el.classList.add('filled');
+  el.classList.toggle('moving', state.lines[i].v === 6 || state.lines[i].v === 9);
+  el.querySelector('.glyph').className = 'glyph ' + (yang ? 'y' : 'n');
+  const pn = ['初','二','三','四','五','上'][i];
+  const yinYang = yang ? '九' : '六';
+  const yaoName = (pn === '初' || pn === '上') ? pn + yinYang : yinYang + pn;
+  el.querySelector('.lbl').textContent = yaoName;
+  state.slotsFilled++;
+
+  btn.disabled = false;
+  if (state.slotsFilled < 6){
+    btn.textContent = (state.method==='coin'?'摇 第 ':'演 第 ') +
+      ['一','二','三','四','五','六'][state.slotsFilled] + ' 爻';
+  } else {
+    btn.textContent = '看 卦 象';
+    btn.onclick = () => showResult();
+  }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* =========================================================
+   结果渲染
+   ========================================================= */
+function hexBars(hex, lines, opts){
+  opts = opts || {};
+  const cls = opts.cls ? ' '+opts.cls : '';
+  let h = '<div class="guabars'+cls+'">';
+  for (let p=6;p>=1;p--){
+    const v = lines ? lines[p-1].v : (hex.bin[p-1] === '1' ? 7 : 8);
+    const yang = (v === 7 || v === 9);
+    const mv = (v === 6 || v === 9);
+    h += '<div class="gbrow"><span class="l">'+hex.yao[p-1].pos+'</span>'+
+      '<span class="g '+(yang?'y':'n')+'"><i></i><i></i></span>'+
+      '<span class="m">'+(mv?(v===9?'○':'×'):'')+'</span></div>';
+  }
+  return h + '</div>';
+}
+
+function showResult(){
+  const {primary, changed, bin, bin2} = hex2(state.lines);
+  const mv = state.lines.map((l,i)=>i+1).filter(p => {
+    const v = state.lines[p-1].v; return v === 6 || v === 9;
+  });
+  const cast = buildCast(primary, state.lines, state.day);
+  const rule = zhuXi(mv, state.lines, primary, changed);
+  const d = state.day;
+  const riGz = dayGZ(d);
+  const ts = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+
+             ' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+
+  let h = '';
+
+  /* ---- 问 ---- */
+  h += '<div class="rq"><div class="lbl">所问</div><div class="txt">'+esc(state.question)+'</div>';
+  if (state.baseline) h += '<div class="lbl" style="margin-top:14px">判断标准</div><div class="txt" style="font-size:15px;color:var(--ink2)">'+esc(state.baseline)+'</div>';
+  h += '<div class="meta">'+
+    '<span>'+ts+'</span>'+
+    '<span>'+t('ri-chen','日辰')+' '+riGz+'</span>'+
+    '<span>'+t('yue-jian','月建')+' '+cast.yue+'</span>'+
+    '<span>'+t('xun-kong','旬空')+' '+cast.kong.join('')+'</span>'+
+    '<span>'+yearGZ(d)+'年</span>'+
+    '<span>'+t('gong','八宫')+' '+cast.gong.gong+'宫 '+cast.gong.wx+'</span>'+
+    '</div></div>';
+
+  /* ---- 一、卦象 ---- */
+  h += '<div class="sec"><div class="sec-h"><em>一</em><h2>卦象</h2><i>象</i></div>';
+  h += '<div class="hexpair">'+
+    '<div class="hcard"><div class="role">'+t('ben-gua','本卦')+'</div>'+
+      hexBars(primary, state.lines)+
+      '<div class="nm">'+primary.fullName+'</div>'+
+      '<div class="sub">'+primary.lower+'下 '+primary.upper+'上 · 第'+primary.id+'卦</div></div>'+
+    '<div class="arrowmid"><div class="a">→</div><div>'+mv.length+' 爻动</div></div>'+
+    '<div class="hcard"><div class="role">'+t('bian-gua','变卦')+'</div>'+
+      hexBars(changed, null)+
+      '<div class="nm">'+changed.fullName+'</div>'+
+      '<div class="sub">'+changed.lower+'下 '+changed.upper+'上 · 第'+changed.id+'卦</div></div>'+
+    '</div>';
+
+  h += '<div class="relations" style="margin-top:26px">';
+  [['hu-gua','互卦',primary.hu],['cuo-gua','错卦',primary.cuo],['zong-gua','综卦',primary.zong]].forEach(([k,n,id]) => {
+    const x = HEX[id-1];
+    h += '<div class="rel"><div class="k">'+t(k,n)+'</div><div class="v">'+x.fullName+'</div><div class="s">'+x.lower+'下 '+x.upper+'上</div></div>';
+  });
+  h += '</div>';
+
+  h += '<div class="know"><div class="know-t">这一层怎么看</div><p>本卦是<strong>当下的局面</strong>，变卦是<strong>正在变成的样子</strong>。左栏的 ○ 是<span class="term" data-k="dong-yao">动爻</span>（老阳），× 是老阴。</p>'+
+    '<p>上下卦各是一个意象：<span class="term" data-k="tri-'+primary.lower+'">'+primary.lower+'（'+TRI[primary.lower].s+'）</span>在下，'+
+    '<span class="term" data-k="tri-'+primary.upper+'">'+primary.upper+'（'+TRI[primary.upper].s+'）</span>在上。两象相叠，就是这一卦的画面。</p></div>';
+  h += '</div>';
+
+  /* ---- 二、经文 ---- */
+  h += '<div class="sec"><div class="sec-h"><em>二</em><h2>经文</h2><i>辞</i></div>';
+  h += '<div class="rulebar"><div class="ic">'+(mv.length||'〇')+'</div><div class="t"><b>'+rule.rule+'</b> · 按'+t('zhu-xi','朱熹考变占')+'，本次读：'+rule.read.filter(r=>r.main).map(r=>r.label).join('、')+
+    '<br><span style="opacity:.8">'+rule.why+'</span></div></div>';
+
+  rule.read.forEach(r => {
+    const hx = r.hex === 'pri' ? primary : changed;
+    let txt = '', note = '', badge = r.main ? '本次取断' : '并读';
+    if (r.type === 'guaCi'){ txt = hx.guaCi; note = hx.xiang; }
+    else if (r.type === 'yao'){ txt = hx.yao[r.p-1].ci; note = hx.yao[r.p-1].xiang; }
+    else { txt = hx.yong.ci; note = hx.yong.xiang; }
+    h += '<div class="verse '+(r.main?'hit':'secondary')+'" data-badge="'+badge+'">'+
+      '<div class="vh"><span class="vn">'+hx.fullName+' · '+(r.type==='guaCi'?'卦辞':r.type==='yao'?hx.yao[r.p-1].pos:'用辞')+'</span>'+
+      '<span class="hint">'+r.label+'</span></div>'+
+      '<div class="vt">'+esc(txt)+'</div>'+
+      (note ? '<div class="vs"><b>'+(r.type==='guaCi'?'大象':'小象')+'</b>'+esc(note)+'</div>' : '')+
+      '</div>';
+  });
+
+  h += '<details class="know" style="margin-top:22px"><summary>展开本卦全经（卦辞、彖传、六爻）</summary>'+
+       fullText(primary) + '</details>';
+  if (changed.id !== primary.id)
+    h += '<details class="know"><summary>展开变卦全经：'+changed.fullName+'</summary>'+fullText(changed)+'</details>';
+
+  h += '<div class="know"><div class="know-t">这一层怎么看</div>'+
+    '<p>'+t('gua-ci','卦辞')+'是一卦总纲，'+t('yao-ci','爻辞')+'系于六爻之下。'+t('da-xiang','大象传')+'把卦象转成人的行为准则，'+t('xiao-xiang','小象传')+'逐条解释爻辞。</p>'+
+    '<p>本应用<strong>不做白话翻译</strong>——翻译即解释。字词卡住可以查，整句的意思留给你自己接。</p></div>';
+  h += '</div>';
+
+  /* ---- 三、纳甲 ---- */
+  h += '<div class="sec"><div class="sec-h"><em>三</em><h2>纳甲装卦</h2><i>数</i></div>';
+  h += '<div class="zhuangbar">'+
+    zb('卦宫', cast.gong.gong+'宫', cast.gong.wx)+
+    zb('世爻', cast.rows[cast.gong.shi-1].gan+cast.rows[cast.gong.shi-1].zhi, cast.rows[cast.gong.shi-1].lq)+
+    zb('月建', cast.yue, ZHI_WX[cast.yue])+
+    zb('日辰', riGz, ZHI_WX[riGz[1]])+
+    '</div>';
+  h += yaoTable(cast, primary, riGz);
+  h += '<div class="know"><div class="know-t">这一层怎么看</div>'+
+    '<p><span class="tag z">世</span>是'+t('shi-ying','世爻')+'（我方），<span class="tag j">应</span>是应爻（对方或外部）。逐爻的'+t('liu-qin','六亲')+'是人事分类槽位，'+t('liu-shen','六神')+'只给情状色彩。</p>'+
+    '<p>右边「日月」列是'+t('wang-shuai','旺衰')+'：月建、日辰对这一爻是比和／生／泄／耗／克。<span class="tag k">空</span>是'+t('xun-kong','旬空')+'。红字是'+t('dong-bian','动变')+'化出的爻。</p>'+
+    '<p><strong>哪个六亲对应你的事，由你认领</strong>——见'+t('yongshen','用神')+'。</p></div>';
+  h += '</div>';
+
+  /* ---- 四、对照 ---- */
+  h += '<div class="sec"><div class="sec-h"><em>四</em><h2>我的对照</h2><i>断</i></div>';
+  h += '<p class="lead" style="margin-top:0">把上面那条经文，接到你的事上。写下来，一个月后回看。</p>';
+  h += '<div class="selfbox">'+
+    '<div class="field"><label>这条经文，字面在说什么</label><textarea id="self-1" rows="3" placeholder="不加发挥，先照字面写一遍。"></textarea></div>'+
+    '<div class="field"><label>对应到我这件事</label><textarea id="self-2" rows="3" placeholder="哪一爻是我？哪一爻是对方？这件事卡在哪一步？"></textarea></div>'+
+    '<div class="field"><label>我打算怎么做</label><textarea id="self-3" rows="2" placeholder="写成可检验的一句：做什么、什么时候、怎么算成。"></textarea></div>'+
+    '<button class="gobtn ghost" id="btn-save">存 入 记 录</button>'+
+    '<div class="saved" id="saved-tip"></div></div>';
+  h += '</div>';
+
+  h += '<div class="know" style="margin-top:34px;border-left-color:var(--zhu)"><div class="know-t" style="color:var(--zhu)">边界</div>'+
+    '<p>卦是<strong>截面工具</strong>，看当下这件事的结构，看不到大运流年，更不是人生判词。</p>'+
+    '<p>不用于医疗、法律、资金安全的实际决策。同一事短期反复起卦，传统上即认为「渎则不告」。</p></div>';
+
+  $('#result-body').innerHTML = h;
+  go('result');
+
+  $('#btn-save').onclick = () => saveRecord(primary, changed, mv, rule, cast, riGz, ts);
+  state.current = {primary, changed, mv, rule, cast, riGz, ts, bin, bin2};
+}
+
+function zb(k, v, sub){
+  return '<div class="zb"><div class="k">'+k+'</div><div class="v">'+v+(sub?'<small>'+sub+'</small>':'')+'</div></div>';
+}
+function symOf(hex){ return String.fromCodePoint(0x4DC0 + hex.id - 1); }
+function fullText(hex){
+  let h = '<div class="verse" style="border:none;background:transparent;padding:2px 0 0;margin-top:0">';
+  h += '<div class="vh" style="margin:10px 0 6px"><span class="vn">卦辞</span></div><div class="vt" style="font-size:18px;line-height:1.95">'+esc(hex.guaCi)+'</div>';
+  h += '<div class="vs" style="border:none;padding-top:8px;margin-top:0"><b>彖</b>'+esc(hex.tuan)+'</div>';
+  h += '<div class="vs" style="border:none;padding-top:8px;margin-top:0"><b>象</b>'+esc(hex.xiang)+'</div>';
+  hex.yao.forEach(y => {
+    h += '<div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)">'+
+      '<div class="vn" style="font-size:14px">'+y.pos+'</div>'+
+      '<div class="vt" style="font-size:17px;line-height:1.9">'+esc(y.ci)+'</div>'+
+      (y.xiang?'<div class="vs" style="border:none;padding-top:6px;margin-top:0"><b>象</b>'+esc(y.xiang)+'</div>':'')+
+      '</div>';
+  });
+  if (hex.yong){
+    h += '<div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)">'+
+      '<div class="vn" style="font-size:14px">'+hex.yong.pos+'</div>'+
+      '<div class="vt" style="font-size:17px">'+esc(hex.yong.ci)+'</div>'+
+      '<div class="vs" style="border:none;padding-top:6px;margin-top:0"><b>象</b>'+esc(hex.yong.xiang)+'</div></div>';
+  }
+  return h + '</div>';
+}
+
+function yaoTable(cast, hex, riGz){
+  let h = '<div class="tblwrap"><table class="yao"><thead><tr>'+
+    '<th>'+t('liu-shen','六神')+'</th><th>'+t('liu-qin','六亲')+'</th><th>'+t('na-jia','纳甲')+'</th>'+
+    '<th>世应</th><th>爻</th><th>'+t('dong-bian','动变')+'</th><th>'+t('wang-shuai','日月')+'</th>'+
+    '</tr></thead><tbody>';
+  for (let p=6;p>=1;p--){
+    const r = cast.rows[p-1];
+    const yang = (r.v === 7 || r.v === 9);
+    const mvCls = r.moving ? ' mv' : '';
+    const rowCls = (r.isShi ? 'isShi' : r.isYing ? 'isYing' : '') + mvCls;
+    h += '<tr class="'+rowCls+'">';
+    h += '<td class="dim">'+r.liushen+'</td>';
+    h += '<td><strong>'+r.lq+'</strong>'+(r.fu?'<span class="fu">伏 '+r.fu.lq+' '+r.fu.gan+r.fu.zhi+'</span>':'')+'</td>';
+    h += '<td>'+r.gan+r.zhi+' <span class="dim">'+r.wx+'</span></td>';
+    h += '<td>'+(r.isShi?'<span class="tag z">世</span>':'')+(r.isYing?'<span class="tag j">应</span>':'')+(r.kong?'<span class="tag k">空</span>':'')+'</td>';
+    h += '<td><span class="bar '+(yang?'y':'n')+'"><i></i><i></i></span> <span class="dim">'+(r.v===9?'老阳':r.v===6?'老阴':r.v===7?'少阳':'少阴')+'</span></td>';
+    if (r.moving){
+      h += '<td class="bian">→ '+r.bian.gan+r.bian.zhi+' '+r.bian.wx+'<small>'+r.bian.lq+' · '+r.bian.note+'</small></td>';
+    } else {
+      h += '<td class="dim">—</td>';
+    }
+    const yl = relation(r.wx, ZHI_WX[cast.yue]);
+    const rl = relation(r.wx, ZHI_WX[riGz[1]]);
+    h += '<td><span class="tag m">月 '+yl+'</span> <span class="tag m">日 '+rl+'</span></td>';
+    h += '</tr>';
+  }
+  return h + '</tbody></table></div>';
+}
+
+/* =========================================================
+   记录
+   ========================================================= */
+const KEY = 'zhan.records.v1';
+const load = () => { try{ return JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ return []; } };
+const store = r => localStorage.setItem(KEY, JSON.stringify(r));
+
+function saveRecord(primary, changed, mv, rule, cast, riGz, ts){
+  const recs = load();
+  recs.unshift({
+    id: state.ts,
+    question: state.question,
+    baseline: state.baseline,
+    method: state.method,
+    lines: state.lines.map(l => l.v),
+    ts, riGz, yue: cast.yue,
+    primary: primary.id, changed: changed.id, mv,
+    rule: rule.rule,
+    read: rule.read.map(r => r.label),
+    self: {
+      a: $('#self-1').value.trim(),
+      b: $('#self-2').value.trim(),
+      c: $('#self-3').value.trim(),
+    }
+  });
+  store(recs.slice(0,200));
+  $('#saved-tip').textContent = '已存入记录 · 共 ' + recs.length + ' 条';
+}
+
+function renderHist(){
+  const recs = load();
+  $('#hist-count').textContent = recs.length ? recs.length + ' 条' : '';
+  if (!recs.length){
+    $('#reclist').innerHTML = '<div class="empty">还没有记录。<br>起一卦，写下你的对照，它会留在这里。</div>';
+    return;
+  }
+  let h = '';
+  recs.forEach(r => {
+    const p = HEX[r.primary-1], c = HEX[r.changed-1];
+    h += '<button class="rec" data-id="'+r.id+'">'+
+      '<div class="t">'+esc(r.question)+'</div>'+
+      '<div class="m"><span>'+p.fullName+(c.id!==p.id?' → '+c.fullName:'')+'</span>'+
+      '<span>'+r.mv.length+' 爻动</span><span>'+r.ts+'</span><span>'+r.riGz+'日</span></div>'+
+      '</button>';
+  });
+  $('#reclist').innerHTML = h;
+  $$('.rec').forEach(b => b.onclick = () => loadRecord(+b.dataset.id));
+}
+
+function loadRecord(id){
+  const r = load().find(x => x.id === id);
+  if (!r) return;
+  state.question = r.question;
+  state.baseline = r.baseline || '';
+  state.method = r.method;
+  state.lines = r.lines.map(v => ({v}));
+  state.day = new Date(r.ts.replace(/-/g,'/'));
+  state.ts = r.id;
+  $('#in-q').value = r.question;
+  $('#in-b').value = r.baseline || '';
+  $('#btn-start').disabled = false;
+  showResult();
+  if (r.self){
+    setTimeout(() => {
+      if ($('#self-1')) $('#self-1').value = r.self.a || '';
+      if ($('#self-2')) $('#self-2').value = r.self.b || '';
+      if ($('#self-3')) $('#self-3').value = r.self.c || '';
+    }, 60);
+  }
+}
+
+/* =========================================================
+   启动
+   ========================================================= */
+renderKIndex();
+if (!localStorage.getItem(KEY)) store([]);
+</script>
+</body>
+</html>
