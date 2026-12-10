@@ -74,6 +74,24 @@ h2{font-family:var(--serif);font-size:19px;font-weight:400;letter-spacing:.05em}
 }
 .field textarea:focus{border-color:var(--zhu2);box-shadow:0 0 0 3px var(--zhu-bg)}
 .field textarea::placeholder{color:var(--ink3)}
+.tin{
+  width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:11px 13px;font-family:var(--mono);font-size:14px;color:var(--ink);
+  outline:none;transition:.16s;
+}
+.tin:focus{border-color:var(--zhu2);box-shadow:0 0 0 3px var(--zhu-bg)}
+.tin.num{width:96px;padding:8px 10px;font-size:13.5px}
+.tcorr{margin-top:12px;border-left:2px solid var(--line);padding-left:14px}
+.tcorr summary{cursor:pointer;font-size:12.5px;color:var(--ink3);letter-spacing:.04em;outline:none}
+.tcorr summary:hover{color:var(--ink2)}
+.tcorr-b{margin-top:12px}
+.tcorr-b .hint{margin-top:10px}
+.trow{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.trow .tl{font-size:12.5px;color:var(--ink2);letter-spacing:.08em}
+.trow .unit{font-size:12.5px;color:var(--ink3)}
+.tchk{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--ink2);
+  line-height:1.7;margin-bottom:9px;cursor:pointer}
+.tchk input{margin-top:3px;accent-color:var(--zhu);flex:none}
 .methods{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .method{
   border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--card);
@@ -194,6 +212,8 @@ details.know[open] summary{margin-bottom:10px;color:var(--ink)}
 .hcard .role{font-size:11px;color:var(--zhu);letter-spacing:.2em;margin-bottom:8px}
 .arrowmid{text-align:center;color:var(--ink3);font-size:12px;line-height:1.7}
 .arrowmid .a{font-family:var(--mono);font-size:16px;color:var(--zhu2)}
+.hcard.empty{opacity:.55}
+.hcard.empty .nm{font-size:19px;color:var(--ink3);letter-spacing:.3em}
 .guabars{margin:22px auto 0;width:190px;display:flex;flex-direction:column;gap:7px}
 .gbrow{display:flex;align-items:center;gap:10px}
 .gbrow .g{flex:1;display:flex;gap:2.6%}
@@ -433,6 +453,25 @@ table.yao tr.mv .bar i{background:var(--zhu)}
         </div>
       </div>
 
+      <div class="field">
+        <label>起卦时间</label>
+        <input class="tin" id="in-t" type="datetime-local" step="60">
+        <p class="hint" style="margin-top:8px">默认取此刻，一律按<strong>北京时间</strong>计——不跟你设备的时区走，出国也不会换错日辰。想占的是别的时刻，直接改。</p>
+        <details class="tcorr">
+          <summary>时间校正 · 经度 / 真太阳时 / 换日</summary>
+          <div class="tcorr-b">
+            <div class="trow">
+              <span class="tl">经度</span>
+              <input class="tin num" id="in-lon" type="number" min="0" max="180" step="0.1" value="120">
+              <span class="unit">°E</span>
+            </div>
+            <label class="tchk"><input type="checkbox" id="chk-solar"> 用真太阳时（经度差 × 4 分钟 ＋ 均时差）</label>
+            <label class="tchk"><input type="checkbox" id="chk-zi23" checked> 子时（23:00）即换日辰</label>
+            <p class="hint">东八区标准经线是 120°E。北京约 116.4°E，差 14 分钟；乌鲁木齐约 87.6°E，差两个多小时。均时差另在 ±16 分钟间摆动。这些只影响<b>日界</b>前后那一小段——离日界远的时候，开不开都一样。</p>
+          </div>
+        </details>
+      </div>
+
       <button class="gobtn" id="btn-start" disabled>开 始 摇 卦</button>
     </div>
   </div>
@@ -496,6 +535,8 @@ table.yao tr.mv .bar i{background:var(--zhu)}
 
 <script>
 const HEX = /*__HEX_DATA__*/;
+/* 二十四「节」精确时刻表（1900–2100），base36 差分编码，见 tools/gen_jieqi.py */
+const JIEQI_B36 = '/*__JIEQI_DATA__*/';
 </script>
 <script>
 /* =========================================================
@@ -577,7 +618,9 @@ function gongOf(name){
   return null;
 }
 
-/* ---- 太阳黄经（Meeus 低精度，误差 < 0.01°） ---- */
+/* ---- 太阳黄经（Meeus 低精度，误差 < 0.01°） ----
+   仅用于均时差与 1900–2100 之外的节气回退。±0.01° ≈ ±15 分钟，
+   直接拿来定月建会在交节前后十几分钟判错，所以正常路径走下面的精确表。 */
 function sunLongitude(jd){
   const T = (jd - 2451545.0) / 36525;
   const L0 = 280.46646 + 36000.76983*T + 0.0003032*T*T;
@@ -601,37 +644,115 @@ function seekDeg(year, target, m, day){
   return jd;
 }
 
-/* 月建：以节气（太阳黄经 15° 倍数）为界，立春 315° 起寅月 */
+/* =========================================================
+   二十四「节」精确表（1900–2100）
+   原实现用上面的解析式求节气，实测偏差可达 −12.6 分钟（2026 年立夏），
+   等于在交节前后十几分钟内起卦会拿到错误的月建，旺衰一栏整片失真。
+   这份表由 python-ephem 的视黄经反解生成（与香港天文台公布值吻合到 1 分钟内），
+   运行期只做一次二分查找。
+   ========================================================= */
+function decodeJieqi(s){
+  const at = (i,w) => parseInt(s.slice(i, i+w), 36);
+  const out = [at(0,5)];
+  for (let i=5;i+3<=s.length;i+=3) out.push(out[out.length-1] + at(i,3));
+  return out;                                  // 自 1900-01-01T00:00+08 起的分钟数
+}
+const JQ_MIN = decodeJieqi(JIEQI_B36);
+const JQ_T0  = Date.UTC(1900,0,1) - 8*3600000; // 1900-01-01T00:00+08 的 UTC 毫秒
+const JQ_ZHI = ['丑','寅','卯','辰','巳','午','未','申','酉','戌','亥','子'];
+
+function jqAt(t){
+  const m = Math.floor((t.getTime() - JQ_T0) / 60000);
+  if (m < JQ_MIN[0] || m > JQ_MIN[JQ_MIN.length-1]) return -1;
+  let lo = 0, hi = JQ_MIN.length-1, ans = -1;
+  while (lo <= hi){
+    const mid = (lo + hi) >> 1;
+    if (JQ_MIN[mid] <= m){ ans = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return ans;
+}
+/* 立春时刻（年干支换年点） */
+function liChunMs(year){
+  const i = (year - 1900) * 12 + 1;
+  if (i >= 0 && i < JQ_MIN.length) return JQ_T0 + JQ_MIN[i]*60000;
+  return (seekDeg(year, 315, 2, 4) - 2440587.5) * 86400000;
+}
+
+/* 月建：以节气（太阳黄经 15° 倍数）为界，立春 315° 起寅月。
+   节气是一个全球瞬间，与本地时区、真太阳时都无关，直接比物理时刻。 */
 const YUE_ZHI = ['寅','卯','辰','巳','午','未','申','酉','戌','亥','子','丑'];
-function monthZhi(d){
-  const lam = sunLongitude(toJD(d));
+function monthZhi(t){
+  const i = jqAt(t);
+  if (i >= 0) return JQ_ZHI[i % 12];
+  /* 1900–2100 之外：退回解析式（精度 ±15 分钟，已在页面上注明） */
+  const lam = sunLongitude(toJD(t));
   const a = ((lam - 315) % 360 + 360) % 360;
   return YUE_ZHI[Math.floor(a/30)];
 }
 /* 年干支：立春换年 */
-function yearGZ(d){
-  const y = d.getFullYear();
-  const lc = seekDeg(y, 315, 2, 4);
-  const yy = toJD(d) >= lc ? y : y - 1;
+function yearGZ(t){
+  const y8 = new Date(t.getTime() + 8*3600000).getUTCFullYear();
+  const yy = t.getTime() >= liChunMs(y8) ? y8 : y8 - 1;
   const i = ((yy - 4) % 60 + 60) % 60;
   return GAN[i%10] + ZHI[i%12];
 }
+
+/* ---- 均时差（分钟）：真太阳时 − 平太阳时 ---- */
+function equationOfTime(t){
+  const jd = toJD(t);
+  const T = (jd - 2451545.0) / 36525;
+  const L0 = ((280.46646 + 36000.76983*T + 0.0003032*T*T) % 360 + 360) % 360;
+  const lam = sunLongitude(jd) * Math.PI / 180;
+  const eps = (23.439291 - 0.0130042*T) * Math.PI / 180;
+  const ra = Math.atan2(Math.cos(eps)*Math.sin(lam), Math.cos(lam)) * 180/Math.PI;
+  return ((((L0 - ra + 540) % 360) - 180)) * 4;
+}
+
+/* 起卦时刻换算。返回干支历意义上的年/月/日与用于显示的时:分。
+   三件事在这里一并处理：
+   ① 一律按东八区取日历日，不跟设备的本地时区走（否则出国就换错日辰）；
+   ② 可选真太阳时：经度差 × 4 分钟 + 均时差；
+   ③ 子时换日：主流六爻以 23:00 入次日，可切回 00:00。 */
+function castClock(at, opt){
+  opt = opt || {};
+  const solar = !!opt.solar;
+  const lon   = (typeof opt.lon === 'number' && isFinite(opt.lon)) ? opt.lon : 120;
+  const zi23  = opt.zi23 === undefined ? true : !!opt.zi23;
+  const t8 = new Date(at.getTime() + 8*3600000);   // 按 UTC 读，得到北京墙钟
+  const y = t8.getUTCFullYear(), mo = t8.getUTCMonth(), d = t8.getUTCDate();
+  let mins = t8.getUTCHours()*60 + t8.getUTCMinutes() + t8.getUTCSeconds()/60;
+  const corr = solar ? (lon - 120) * 4 + equationOfTime(at) : 0;
+  mins += corr;
+  let shift = Math.floor(mins / 1440), zi = false;
+  mins -= shift * 1440;
+  if (zi23 && mins >= 23*60){ shift += 1; zi = true; }
+  const base = new Date(Date.UTC(y, mo, d + shift));
+  return {
+    at,                                          // 物理时刻，定月建用
+    y: base.getUTCFullYear(), mo: base.getUTCMonth(), d: base.getUTCDate(),
+    hh: Math.floor(mins/60), mi: Math.floor(mins % 60),
+    corr, shift, zi, solar, zi23, lon
+  };
+}
 /* 日干支：以 1970-01-01 为基准，偏移 17（经 1949-10-01 甲子日校验） */
-function dayGZ(d){
-  const days = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())/86400000);
+function dayGZ(t, opt){
+  const c = (t && t.mo !== undefined && t.y !== undefined) ? t : castClock(t, opt);
+  const days = Math.floor(Date.UTC(c.y, c.mo, c.d) / 86400000);
   const i = ((days + 17) % 60 + 60) % 60;
   return GAN[i%10] + ZHI[i%12];
 }
 const XUN_KONG = ['戌亥','申酉','午未','辰巳','寅卯','子丑'];
 function xunKong(gz){
   const gi = GAN.indexOf(gz[0]), zi = ZHI.indexOf(gz[1]);
+  if (gi < 0 || zi < 0) return [];            // 非法输入直接返回空，不进死循环
   let n = 0;
-  while (!(n%10===gi && n%12===zi)) n++;
+  /* 天干地支必须同奇偶才配得成，差一位就永远配不上——加个上界兜住 */
+  while (!(n%10===gi && n%12===zi) && n < 60) n++;
+  if (n >= 60) return [];
   const head = Math.floor(n/10)*10;          // 旬首在六十甲子中的序号
   const used = new Set();
   for (let k=0;k<10;k++) used.add(ZHI[(head+k)%12]);
-  const kong = ZHI.filter(z => !used.has(z));
-  return kong;
+  return ZHI.filter(z => !used.has(z));
 }
 
 /* =========================================================
@@ -694,10 +815,13 @@ function najiaOf(hex, pos){                 // pos 1..6
 }
 function wxOf(zhi){ return ZHI_WX[zhi]; }
 
-function buildCast(hex, lines, day){
+function buildCast(hex, lines, atOrClock, opt){
+  const ck = (atOrClock && atOrClock.mo !== undefined && atOrClock.y !== undefined)
+    ? atOrClock : castClock(atOrClock, opt);
+  const at = ck.at || atOrClock;
   const g = gongOf(hex.name);
-  const dgz = dayGZ(day);
-  const yue = monthZhi(day);
+  const dgz = dayGZ(ck);
+  const yue = monthZhi(at);
   const kong = xunKong(dgz);
   const riZhi = dgz[1];
   const ls0 = LS_START(dgz[0]);
@@ -736,7 +860,8 @@ function buildCast(hex, lines, day){
     }
   }
   /* 动爻所化 */
-  const changedHex = hex2(lines).changed;
+  const hx2 = hex2(lines);
+  const changedHex = hx2 ? hx2.changed : hex;
   rows.forEach(r => {
     if (!r.moving) return;
     const {gan, zhi} = najiaOf(changedHex, r.pos);
@@ -750,6 +875,11 @@ function buildCast(hex, lines, day){
     else if (WX_KE[wx] === r.wx) r.bian.note = '化回头克';
     else if (WX_SHENG[r.wx] === wx) r.bian.note = '化泄气';
     else r.bian.note = '化耗身';
+    /* 本爻之支与化出之支的支关系：辰化戌是回头冲，子化丑是回头合，
+       五行上两者都只是「比和」，只看五行会把这一层整个丢掉。
+       同支不算关系——那是伏吟，不是自刑。 */
+    r.bian.zr = zhiRels(r.zhi, zhi, false);
+    r.bian.from = r.zhi;
   });
   /* 旬空之支到底落在哪里——空亡是一旬里没配上的两地支，
      若这个支根本不在卦上，它对这一卦就不起作用，白列一行等于让
@@ -789,13 +919,19 @@ function buildCast(hex, lines, day){
   return {gong:g, dgz, yue, kong, rows, riZhi, kongInfo, bianRels, heJu};
 }
 function hex2(lines){
+  /* 只认正好六爻。少一爻、多一爻都直接返回 null——生成 7 位二进制串
+     再去查表会拿到 undefined，后面每一处取属性都要炸。 */
+  if (!Array.isArray(lines) || lines.length !== 6) return null;
+  if (!lines.every(l => l && (l.v === 6 || l.v === 7 || l.v === 8 || l.v === 9))) return null;
   const bin = lines.map(l =>
     (l.v === 7 || l.v === 9) ? '1' : '0'
   ).join('');
   const bin2 = lines.map(l =>
     l.v === 6 ? '1' : (l.v === 9 ? '0' : (l.v === 7 ? '1' : '0'))
   ).join('');
-  return {primary: BY_BIN[bin], changed: BY_BIN[bin2], bin, bin2};
+  const primary = BY_BIN[bin], changed = BY_BIN[bin2];
+  if (!primary || !changed) return null;
+  return {primary, changed, bin, bin2};
 }
 
 /* 日月对爻的作用 */
@@ -967,9 +1103,24 @@ const KNOW = {
     '<p>它表示这件事所依赖的那个要素<strong>当前不显</strong>——没浮到台面上，但并非不存在。</p>'},
   'yue-jian':{t:'月建',g:'时间',d:
     '<p>起卦当日所处「节气月」的地支。注意：<strong>以节气为界，不是农历初一</strong>。立春起寅月，惊蛰起卯月，清明起辰月……</p>'+
-    '<p>月建管一月的旺衰，古书称「提纲」。这一条是同类网页最容易算错的地方——用农历月定月建，整张表就偏了。</p>'},
+    '<p>月建管一月的旺衰，古书称「提纲」。这一条是同类网页最容易算错的地方——用农历月定月建，整张表就偏了。</p>'+
+    '<p>还有一层容易错：节气是一个<strong>全球同一瞬间</strong>（太阳黄经到某个整 15° 的时刻），所以月建与你在哪个时区、开不开真太阳时都无关。这一点与日辰正好相反。</p>'+
+    '<p>本应用的节气时刻查的是内置精确表（1900–2100），与天文台公布值差 1 分钟以内。此前用解析公式估算，2026 年实测最大偏到 12.6 分钟——交节前后十几分钟内起卦会判错月建。</p>'},
   'ri-chen':{t:'日辰',g:'时间',d:
-    '<p>起卦当日的干支。日辰管一日之令，能生克冲合卦中任何一爻，古书称「主宰」。与月建合称「日月」，是一卦旺衰的底气。</p>'},
+    '<p>起卦当日的干支。日辰管一日之令，能生克冲合卦中任何一爻，古书称「主宰」。与月建合称「日月」，是一卦旺衰的底气。</p>'+
+    '<p>日辰有三个容易含糊的口径，本应用把它们摆到明面上：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2">'+
+    '<li><strong>用哪儿的「今天」</strong>：一律按东八区取日历日，不跟设备的本地时区走。否则人在纽约起一卦，日辰会差一天</li>'+
+    '<li><strong>几点换日</strong>：主流六爻以<em>子时（23:00）即入次日</em>，本应用默认如此，可切回 00:00。这一小时里换不换，日辰就不同</li>'+
+    '<li><strong>真太阳时</strong>：可选用经度差（1° ＝ 4 分钟）加均时差（±16 分钟）换算。北京差 14 分钟，乌鲁木齐差两个多小时</li></ul>'+
+    '<p>三种口径只在<strong>日界前后一小段</strong>才会给出不同的日辰；离日界远的时候，怎么设都一样。</p>'},
+  'zhen-tai-yang':{t:'真太阳时',g:'时间',d:
+    '<p>钟表走的是<strong>平太阳时</strong>：把一天均分成 24 小时。真太阳时看的是太阳实际过中天的时刻，两者差两件事：</p>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2">'+
+    '<li><strong>经度差</strong>：东八区以东经 120° 为准，每偏 1° 差 4 分钟</li>'+
+    '<li><strong>均时差</strong>：地球轨道是椭圆、黄赤交角又斜着，真太阳时全年在 −14 到 +16 分钟之间摆动</li></ul>'+
+    '<p>为什么值得管：六爻只用日辰、不用时柱，所以真太阳时唯一能改到的是<strong>日界</strong>。人在西部，钟表 23:30 而真太阳时才 21 点多——按 23 时换日就会把日辰判到次日去。</p>'+
+    '<p>反过来说，如果起卦时刻离日界很远，开不开真太阳时结果完全一样。<em>它不是「更准」，只是把口径说清楚。</em></p>'},
   'xun-kong':{t:'旬空',g:'时间',d:
     '<p>六十甲子每十个为一旬，一旬十日只配十个地支，剩下两个没配上，就是<strong>空亡</strong>。如甲子旬空戌亥，甲寅旬空子丑。</p>'+
     '<p>空不是无：<em>旺相逢空，等出空填实的日子就有应；休囚逢空，才是真落空。</em></p>'+
@@ -1009,7 +1160,8 @@ const KNOW = {
     '<p>月建管「得不得令」，日辰管「当不当日」，两者要合看。</p>'},
   'dong-bian':{t:'动变（化进退化回头）',g:'纳甲',d:
     '<p>动爻变出的那一爻叫<strong>变爻</strong>。变爻与本爻的关系，是六爻最考功夫的一层：</p>'+
-    '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>化回头生</strong>：变爻生本爻，越变越有力</li><li><strong>化回头克</strong>：变爻克本爻，越变越受损</li><li><strong>化进神</strong>：同五行顺进（寅化卯、丑化辰），渐旺</li><li><strong>化退神</strong>：同五行逆退（卯化寅、辰化丑），渐衰</li></ul>'+
+    '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>化回头生</strong>：变爻生本爻，越变越有力</li><li><strong>化回头克</strong>：变爻克本爻，越变越受损</li><li><strong>化进神</strong>：同五行顺进（寅化卯、丑化辰），渐旺</li><li><strong>化退神</strong>：同五行逆退（卯化寅、辰化丑），渐衰</li><li><strong>化回头冲</strong>：辰化戌、子化午，化出去又正面撞回来</li><li><strong>化回头合</strong>：子化丑、寅化亥，化出去反被绊住</li><li><strong>化回头害</strong>：子化未、酉化戌，暗里受损</li></ul>'+
+    '<p>回过头那一层<strong>不能只看五行</strong>：辰化戌五行上是「比和」，地支上却是回头冲；子化丑同样是「比和」，地支上却是回头合。五行与支是两层，本应用并排给出。</p>'+
     '<p>注意：变爻的<strong>六亲仍以本卦卦宫为准</strong>，不换成变卦的卦宫。这是新手最常犯的错。</p>'},
   'yao-wei':{t:'爻位',g:'卦象',d:
     '<p>六爻自下而上，位置本身就是信息：</p>'+
@@ -1131,7 +1283,9 @@ document.addEventListener('keydown', ev => {
    ========================================================= */
 let state = {
   question:'', baseline:'', method:'coin',
-  lines:[], slotsFilled:0, day:null, ts:null
+  lines:[], slotsFilled:0, day:null, ts:null,
+  /* 时间校正：默认按东八区（北京时间）取日历日，子时 23:00 换日，不启用真太阳时 */
+  lon:120, solar:false, zi23:true
 };
 
 /* 起卦台：按当前起卦法渲染待摇状态。
@@ -1175,11 +1329,42 @@ $$('.nav button').forEach(b => b.onclick = () => {
   go(b.dataset.go);
 });
 
+const pad2 = n => String(n).padStart(2,'0');
+/* Date -> 东八区墙钟串，供 datetime-local 与导出文本使用 */
+function bjParts(d){
+  const t = new Date(d.getTime() + 8*3600000);
+  return {y:t.getUTCFullYear(), mo:t.getUTCMonth()+1, d:t.getUTCDate(),
+          hh:t.getUTCHours(), mi:t.getUTCMinutes()};
+}
+const bjInput = d => { const p = bjParts(d);
+  return p.y+'-'+pad2(p.mo)+'-'+pad2(p.d)+'T'+pad2(p.hh)+':'+pad2(p.mi); };
+const bjText  = d => { const p = bjParts(d);
+  return p.y+'-'+pad2(p.mo)+'-'+pad2(p.d)+' '+pad2(p.hh)+':'+pad2(p.mi); };
+/* 时间口径的脚注：真太阳时、子时换日，都要在结果里写出来，别让它悄悄发生 */
+function timeNote(ck){
+  if (!ck) return '';
+  const a = [];
+  if (ck.solar) a.push('真太阳时 '+pad2(ck.hh)+':'+pad2(ck.mi)+'，经度 '+ck.lon+'°E');
+  if (ck.zi) a.push('起于子时，日辰取次日');
+  return a.length ? '（'+a.join('；')+'）' : '';
+}
+
 $('#btn-start').onclick = () => {
   state.lines = [];
   state.slotsFilled = 0;
-  state.day = new Date();
+  /* 起卦时刻：空则取此刻；填了就按东八区解释（+08:00），不用设备时区 */
+  const raw = ($('#in-t').value || '').trim();
+  let at = new Date();
+  if (raw){
+    const d = new Date(raw.length === 16 ? raw + ':00+08:00' : raw + '+08:00');
+    if (!isNaN(d.getTime())) at = d;
+  }
+  state.day = at;
   state.ts = state.day.getTime();
+  const lon = parseFloat($('#in-lon').value);
+  state.lon = isFinite(lon) ? lon : 120;
+  state.solar = $('#chk-solar').checked;
+  state.zi23  = $('#chk-zi23').checked;
   state.baseline = $('#in-b').value.trim();
   $('#cast-q').textContent = state.question;
   buildSlots();
@@ -1190,6 +1375,8 @@ $('#btn-start').onclick = () => {
   b.textContent = state.method === 'coin' ? '摇 第 一 爻' : '演 第 一 爻';
   go('cast');
 };
+/* 打开页面就把「现在」填进去，让默认值看得见、改得动 */
+$('#in-t').value = bjInput(new Date());
 
 function buildSlots(){
   const posName = ['初','二','三','四','五','上'];
@@ -1323,8 +1510,7 @@ const SX = {7:'少阳', 8:'少阴', 9:'老阳（动）', 6:'老阴（动）'};
 function copyAllText(){
   const C = state.current;
   if (!C) return '';
-  const {primary, changed, mv, rule, cast, riGz, ts} = C;
-  const d = state.day;
+  const {primary, changed, mv, rule, cast, riGz, ts, clock} = C;
   const yingPos = cast.rows.findIndex(r => r.isYing) + 1;
   const L = [];
 
@@ -1353,9 +1539,9 @@ function copyAllText(){
   L.push('');
   L.push('## 二、起卦信息');
   L.push('');
-  L.push('- 时间：'+ts);
+  L.push('- 时间：'+ts+timeNote(clock));
   L.push('- 起卦法：'+(state.method === 'coin' ? '三钱法（三枚铜钱六掷）' : '大衍揲蓍法（十八变）'));
-  L.push('- 年：'+yearGZ(d)+'年');
+  L.push('- 年：'+yearGZ(clock.at)+'年');
   L.push('- 月建：'+cast.yue+'（'+ZHI_WX[cast.yue]+'）');
   L.push('- 日辰：'+riGz+'（'+ZHI_WX[riGz[1]]+'）');
   L.push('- 旬空：'+cast.kong.join(''));
@@ -1394,7 +1580,8 @@ function copyAllText(){
     const r = cast.rows[p-1];
     const sy = [r.isShi?'世':'', r.isYing?'应':'', r.kong?'旬空':''].filter(Boolean).join(' ') || '—';
     const bian = r.moving
-      ? '→'+r.bian.gan+r.bian.zhi+' '+r.bian.wx+'（'+r.bian.lq+'，'+r.bian.note+'）'
+      ? '→'+r.bian.gan+r.bian.zhi+' '+r.bian.wx+'（'+r.bian.lq+'，'+r.bian.note+
+        (r.bian.zr.length ? '，'+r.zhi+'→'+r.bian.zhi+' '+bianZrText(r.bian) : '')+'）'
       : '—';
     const lq = r.lq + (r.fu ? '（伏神 '+r.fu.lq+' '+r.fu.gan+r.fu.zhi+'）' : '');
     L.push('| 第'+p+'爻 | '+r.liushen+' | '+lq+' | '+r.gan+r.zhi+' | '+r.wx+' | '+sy+
@@ -1405,6 +1592,10 @@ function copyAllText(){
   L.push('');
   L.push('> 月建、日辰两列的写法：「克」是五行相克，「冲／合／刑／害」是地支关系，可并存。'+
     '「克·冲（月破）」= 既被月建克，又被月建冲，月破；若只写「克」，则只是受制，未被冲。');
+  L.push('');
+  L.push('> 「动爻化出」一列：括号里先是变爻六亲与五行关系（回头生／回头克／化进神／化退神／'+
+    '化泄气／化耗身／化比和），其后是本爻之支与化出之支的**支关系**。'+
+    '「回头冲」「回头合」「回头害」与五行关系是两层，同时成立——辰化戌五行比和，地支上却是回头冲。');
 
   L.push('');
   L.push('**旬空研判**（空亡之支是否落在卦上）：');
@@ -1485,7 +1676,10 @@ function copyAllText(){
 
   L.push('---');
   L.push('');
-  L.push('*月建以节气为界（非农历月初一）；变爻六亲仍以本卦卦宫论。*');
+  L.push('*月建以节气为界（非农历月初一），查的是内置精确节气表（1900–2100），误差 ≤1 分钟；'+
+    '日辰按东八区取日历日'+(state.zi23 ? '、子时（23:00）换日' : '、零点换日')+
+    (state.solar ? '，并已按经度 '+state.lon+'°E 换算真太阳时' : '')+
+    '；变爻六亲仍以本卦卦宫论。*');
 
   return L.join('\n');
 }
@@ -1535,16 +1729,22 @@ function legacyCopy(text){
 }
 
 function showResult(){
-  const {primary, changed, bin, bin2} = hex2(state.lines);
-  const mv = state.lines.map((l,i)=>i+1).filter(p => {
+  const hx = hex2(state.lines);
+  if (!hx || !hx.primary || !hx.changed){
+    /* 爻数不足或数据缺失：宁可什么都不显示，也不要把前六爻之外的东西糊上去 */
+    $('#v-result').innerHTML = '<div class="sec"><p class="hint">卦象数据不完整（需要正好六爻），请重新起卦。</p></div>';
+    go('result');
+    return;
+  }
+  const {primary, changed, bin, bin2} = hx;
+  const mv = state.lines.slice(0,6).map((l,i)=>i+1).filter(p => {
     const v = state.lines[p-1].v; return v === 6 || v === 9;
   });
-  const cast = buildCast(primary, state.lines, state.day);
+  const clock = castClock(state.day, state);
+  const cast = buildCast(primary, state.lines, clock);
   const rule = zhuXi(mv, state.lines, primary, changed);
-  const d = state.day;
-  const riGz = dayGZ(d);
-  const ts = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+
-             ' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const riGz = cast.dgz;
+  const ts = bjText(state.day);
 
   let h = '';
 
@@ -1552,11 +1752,11 @@ function showResult(){
   h += '<div class="rq"><div class="lbl">所问</div><div class="txt">'+esc(state.question)+'</div>';
   if (state.baseline) h += '<div class="lbl" style="margin-top:14px">判断标准</div><div class="txt" style="font-size:15px;color:var(--ink2)">'+esc(state.baseline)+'</div>';
   h += '<div class="meta">'+
-    '<span>'+ts+'</span>'+
+    '<span>'+ts+timeNote(clock)+'</span>'+
     '<span>'+t('ri-chen','日辰')+' '+riGz+'</span>'+
     '<span>'+t('yue-jian','月建')+' '+cast.yue+'</span>'+
     '<span>'+t('xun-kong','旬空')+' '+cast.kong.join('')+'</span>'+
-    '<span>'+yearGZ(d)+'年</span>'+
+    '<span>'+yearGZ(clock.at)+'年</span>'+
     '<span>'+t('gong','八宫')+' '+cast.gong.gong+'宫 '+cast.gong.wx+'</span>'+
     '</div></div>';
 
@@ -1566,16 +1766,22 @@ function showResult(){
 
   /* ---- 一、卦象 ---- */
   h += '<div class="sec"><div class="sec-h"><em>一</em><h2>卦象</h2><i>象</i></div>';
-  h += '<div class="hexpair">'+
+  /* 六爻皆静时没有「之卦」：把本卦再摆一遍会让人误以为另有一卦，所以说清是「无」 */
+  const hasBian = mv.length > 0;
+  h += '<div class="hexpair'+(hasBian ? '' : ' static')+'">'+
     '<div class="hcard"><div class="role">'+t('ben-gua','本卦')+'</div>'+
       hexBars(primary, state.lines)+
       '<div class="nm">'+primary.fullName+'</div>'+
       '<div class="sub">'+primary.lower+'下 '+primary.upper+'上 · 第'+primary.id+'卦</div></div>'+
-    '<div class="arrowmid"><div class="a">→</div><div>'+mv.length+' 爻动</div></div>'+
-    '<div class="hcard"><div class="role">'+t('bian-gua','变卦')+'</div>'+
-      hexBars(changed, null)+
-      '<div class="nm">'+changed.fullName+'</div>'+
-      '<div class="sub">'+changed.lower+'下 '+changed.upper+'上 · 第'+changed.id+'卦</div></div>'+
+    '<div class="arrowmid"><div class="a">'+(hasBian ? '→' : '·')+'</div><div>'+(hasBian ? mv.length+' 爻动' : '六爻皆静')+'</div></div>'+
+    (hasBian
+      ? '<div class="hcard"><div class="role">'+t('bian-gua','变卦')+'</div>'+
+          hexBars(changed, null)+
+          '<div class="nm">'+changed.fullName+'</div>'+
+          '<div class="sub">'+changed.lower+'下 '+changed.upper+'上 · 第'+changed.id+'卦</div></div>'
+      : '<div class="hcard empty"><div class="role">'+t('bian-gua','变卦')+'</div>'+
+          '<div class="nm dim">无</div>'+
+          '<div class="sub">六爻皆静，没有化出之卦</div></div>')+
     '</div>';
 
   h += '<div class="relations" style="margin-top:26px">';
@@ -1658,7 +1864,7 @@ function showResult(){
 
   $('#btn-save').onclick = () => saveRecord(primary, changed, mv, rule, cast, riGz, ts);
   $('#btn-copy').onclick = doCopy;
-  state.current = {primary, changed, mv, rule, cast, riGz, ts, bin, bin2};
+  state.current = {primary, changed, mv, rule, cast, riGz, ts, bin, bin2, clock};
 }
 
 function zb(k, v, sub){
@@ -1715,7 +1921,8 @@ function yaoTable(cast, hex, riGz){
     h += '<td>'+(r.isShi?'<span class="tag z">世</span>':'')+(r.isYing?'<span class="tag j">应</span>':'')+(r.kong?'<span class="tag k">空</span>':'')+'</td>';
     h += '<td><span class="bar '+(yang?'y':'n')+'"><i></i><i></i></span> <span class="dim">'+(r.v===9?'老阳':r.v===6?'老阴':r.v===7?'少阳':'少阴')+'</span></td>';
     if (r.moving){
-      h += '<td class="bian">→ '+r.bian.gan+r.bian.zhi+' '+r.bian.wx+'<small>'+r.bian.lq+' · '+r.bian.note+'</small></td>';
+      h += '<td class="bian">→ '+r.bian.gan+r.bian.zhi+' '+r.bian.wx+'<small>'+r.bian.lq+' · '+r.bian.note+
+        (r.bian.zr.length ? ' · '+bianZrText(r.bian) : '')+'</small></td>';
     } else {
       h += '<td class="dim">—</td>';
     }
@@ -1736,6 +1943,13 @@ function xingName(a, b){
 const ZREL_NAME = {冲:'六冲', 合:'六合', 刑:'刑', 害:'六害', 自刑:'自刑'};
 function relWords(rels, a, b){
   return rels.map(r => r === '刑' ? xingName(a, b) : ZREL_NAME[r]).join(' · ');
+}
+/* 本爻与它所化出之支的关系。五行上可能只是「比和」，地支上却是回头冲、
+   回头合、回头害——辰化戌、子化丑这类，只看五行会把整层丢掉。 */
+const ZREL_BIAN = {冲:'回头冲', 合:'回头合', 害:'回头害'};
+function bianZrText(b){
+  if (!b || !b.zr || !b.zr.length) return '';
+  return b.zr.map(r => r === '刑' ? xingName(b.from, b.zhi) : ZREL_BIAN[r]).join(' · ');
 }
 
 function kongBox(cast){
@@ -1770,18 +1984,24 @@ function bianBox(cast){
    记录
    ========================================================= */
 const KEY = 'zhan.records.v1';
+/* localStorage 在无痕模式、配额写满、或浏览器禁掉存储时会直接抛错。
+   读写都包起来，宁可存不下，也不能让整个页面在启动时就停摆。 */
 const load = () => { try{ return JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ return []; } };
-const store = r => localStorage.setItem(KEY, JSON.stringify(r));
+const store = r => { try{ localStorage.setItem(KEY, JSON.stringify(r)); return true; }catch(e){ return false; } };
 
 function saveRecord(primary, changed, mv, rule, cast, riGz, ts){
-  const recs = load();
+  /* 同一卦重复点保存时按 id 覆盖，不要堆出两条一模一样的记录 */
+  const recs = load().filter(x => x.id !== state.ts);
   recs.unshift({
     id: state.ts,
     question: state.question,
     baseline: state.baseline,
     method: state.method,
-    lines: state.lines.map(l => l.v),
+    lines: state.lines.slice(0,6).map(l => l.v),
     ts, riGz, yue: cast.yue,
+    /* 时间口径一起存档，否则回看时无从判断当时用的是哪一种日界 */
+    at: state.day ? state.day.getTime() : null,
+    lon: state.lon, solar: state.solar, zi23: state.zi23,
     primary: primary.id, changed: changed.id, mv,
     rule: rule.rule,
     read: rule.read.map(r => r.label),
@@ -1791,8 +2011,10 @@ function saveRecord(primary, changed, mv, rule, cast, riGz, ts){
       c: $('#self-3').value.trim(),
     }
   });
-  store(recs.slice(0,200));
-  $('#saved-tip').textContent = '已存入记录 · 共 ' + recs.length + ' 条';
+  const saved = store(recs.slice(0,200));
+  $('#saved-tip').textContent = saved
+    ? '已存入记录 · 共 ' + recs.length + ' 条'
+    : '浏览器不允许本地存储，这一卦没能存下（不影响当前页面的结果）';
 }
 
 function renderHist(){
@@ -1821,11 +2043,26 @@ function loadRecord(id){
   state.question = r.question;
   state.baseline = r.baseline || '';
   state.method = r.method;
-  state.lines = r.lines.map(v => ({v}));
-  state.day = new Date(r.ts.replace(/-/g,'/'));
+  /* 记录里的爻数可能不全（旧版本或数据损坏），取前六爻，缺的补少阳，
+     不让它把后面的每一步都带崩 */
+  const vs = (r.lines || []).slice(0,6);
+  while (vs.length < 6) vs.push(7);
+  state.lines = vs.map(v => ({v}));
+  /* 起卦时刻：新记录存了物理时刻，旧记录只有墙钟串（按东八区解释） */
+  const at = r.at ? new Date(r.at) : new Date(String(r.ts).replace(/-/g,'/') + ' GMT+0800');
+  state.day = isNaN(at.getTime()) ? new Date() : at;
+  state.lon   = (typeof r.lon === 'number' && isFinite(r.lon)) ? r.lon : 120;
+  state.solar = !!r.solar;
+  state.zi23  = r.zi23 === undefined ? true : !!r.zi23;
   state.ts = r.id;
+  /* 已起满六爻：清掉摇卦进度，否则再点摇卦会往六爻后面追加第七爻 */
+  state.slotsFilled = 6;
   $('#in-q').value = r.question;
   $('#in-b').value = r.baseline || '';
+  $('#in-t').value = bjInput(state.day);
+  $('#in-lon').value = state.lon;
+  $('#chk-solar').checked = state.solar;
+  $('#chk-zi23').checked = state.zi23;
   $('#btn-start').disabled = false;
   /* 记录里的起卦法要同步到按钮高亮与起卦台，否则下次起卦会沿用上一次的界面 */
   $$('.method').forEach(b => b.classList.toggle('on', b.dataset.m === state.method));
@@ -1845,7 +2082,7 @@ function loadRecord(id){
    ========================================================= */
 renderKIndex();
 renderStage();
-if (!localStorage.getItem(KEY)) store([]);
+store(load());
 </script>
 </body>
 </html>
