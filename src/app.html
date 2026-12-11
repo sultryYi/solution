@@ -821,7 +821,17 @@ function buildCast(hex, lines, atOrClock, opt){
     const {gan, zhi} = najiaOf(pure, p);
     const lq = liuQin(g.wx, wxOf(zhi));
     if (!present.has(lq)){
-      rows[p-1].fu = {lq, gan, zhi};
+      /* 飞伏之间也有五行生克，而且方向不能反。二爻亥水飞神压着寅木伏神，
+         是「水生木、飞生伏」，伏得其生容易引拔而出；反过来读成木生水，
+         结论正好颠倒。这里把方向算成文字一并给出。 */
+      const fwx = wxOf(zhi), twx = rows[p-1].wx;
+      let rel;
+      if (fwx === twx) rel = '比和';
+      else if (WX_SHENG[twx] === fwx) rel = '飞生伏';
+      else if (WX_SHENG[fwx] === twx) rel = '伏生飞';
+      else if (WX_KE[twx] === fwx)   rel = '飞克伏';
+      else                           rel = '伏克飞';
+      rows[p-1].fu = {lq, gan, zhi, wx: fwx, rel};
       present.add(lq);
     }
   }
@@ -882,7 +892,23 @@ function buildCast(hex, lines, atOrClock, opt){
     .filter(g => g.slice(0,3).every(z => bianZhi.includes(z)))
     .map(g => ({zhi:g.slice(0,3), wx:g[3]}));
 
-  return {gong:g, dgz, yue, kong, rows, riZhi, kongInfo, bianRels, heJu};
+  /* 卦内六爻两两之间的冲合刑害。静卦没有变爻，但世应与其余五爻之间照样
+     有冲有合有刑有害——酉戌相害、丑午相害这类，若只给月建日辰两列，
+     解卦时整层都会漏掉。世应一对单标出来。 */
+  const yaoRels = [];
+  for (let i=0;i<6;i++) for (let j=i+1;j<6;j++){
+    const A = rows[i], B = rows[j];
+    const rels = zhiRels(A.zhi, B.zhi, true);
+    if (!rels.length) continue;
+    yaoRels.push({
+      a:A.pos, b:B.pos, az:A.zhi, bz:B.zhi, rels,
+      alq:A.lq, blq:B.lq,
+      isSY: (A.isShi && B.isYing) || (A.isYing && B.isShi),
+      hasShi: A.isShi || B.isShi, hasYing: A.isYing || B.isYing,
+    });
+  }
+
+  return {gong:g, dgz, yue, kong, rows, riZhi, kongInfo, bianRels, heJu, yaoRels};
 }
 function hex2(lines){
   /* 只认正好六爻。少一爻、多一爻都直接返回 null——生成 7 位二进制串
@@ -1139,6 +1165,14 @@ const KNOW = {
     '<li><strong>化出三支成三合局</strong>：单独看是几件事，合起来成了另一件事</li></ul>'+
     '<p>要特别注意：<em>合与刑可以并存</em>。巳申既是六合，又同属寅巳申三刑——不是「或者合或者刑」，而是两层同时成立。</p>'+
     '<p>本应用只列这些客观关系，不判断它们指向什么。</p>'},
+  'yao-rel':{t:'爻与爻之间的关系',g:'纳甲',d:
+    '<p>卦里六爻<strong>彼此之间</strong>的冲、合、刑、害。这一层和表格里「月建」「日辰」那两列不是一回事：'+
+    '日月管的是每一爻的<em>旺衰</em>（有没有力），爻与爻管的是这件事里<em>各方彼此的牵扯</em>（谁跟谁较劲）。</p>'+
+    '<p>最容易漏的是<strong>世应这一对</strong>：世是提问者一方，应是对方或外部。世应相冲、相克、相害主阻隔，'+
+    '相合、相生主顺。其次是<strong>用神所在之爻</strong>与忌神、原神所在之爻的关系。</p>'+
+    '<p>要特别注意：<em>静爻之间的刑冲合害照常成立</em>，不因为它没有发动就不算。静卦没有变爻可看，这一层反而是主要线索。</p>'+
+    '<p>本应用列出两两之间的客观关系，并且不把日辰、月建算进「卦中之爻」——它们能冲合引动某一爻，'+
+    '但不属于卦里真实存在的支，借它们补位成局是另一回事，力量次一等。</p>'},
   'wang-shuai':{t:'旺衰（日月对爻）',g:'时间',d:
     '<p>一爻的力量看日月。本应用给出五种关系，只定位、不判吉凶：</p>'+
     '<ul style="margin:10px 0 10px 18px;line-height:2"><li><strong>比和</strong>：日月与爻同五行，最有力</li><li><strong>生</strong>：日月生爻，得助</li><li><strong>泄</strong>：爻生日月，力被抽走</li><li><strong>耗</strong>：爻克日月，力被牵制</li><li><strong>克</strong>：日月克爻，受制</li></ul>'+
@@ -1520,7 +1554,15 @@ function termNotes(cast, primary, changed, mv, rule){
   add('纳甲', '给六爻各配一个天干地支，地支决定该爻五行。');
   add('六亲', '以卦宫五行为「我」推出：生我者父母、同我者兄弟、我生者子孙、我克者妻财、克我者官鬼。六亲是「人事槽位」的分类名，哪个槽位对应你问的事，要你自己认领。');
   if (hasFu){
-    add('伏神 / 飞神', '本卦六爻里缺了某个六亲时，从本宫首卦取出该六亲，伏在对应爻位之下，称伏神；压在上面的那一爻称飞神。伏神表示这件事所依赖的那个要素当前不显，但并非不存在。');
+    const fuTxt = {飞生伏:'飞神生伏神，伏神得生，逢引拔易出', 伏生飞:'伏神生飞神，伏神之力泄于飞神，气弱难出',
+                   飞克伏:'飞神克伏神，伏神受制，压住难出', 伏克飞:'伏神克飞神，伏神有力，出而反制飞神',
+                   比和:'五行比和，伏神不弱'};
+    add('伏神 / 飞神', '本卦六爻里缺了某个六亲时，从本宫首卦取出该六亲，伏在对应爻位之下，称伏神；压在上面的那一爻称飞神。'+
+      '伏神表示这件事所依赖的那个要素当前不显，但并非不存在。'+
+      '本卦：' + cast.rows.filter(r => r.fu).map(r =>
+        YAO_CN[r.pos-1]+'爻飞神'+r.gan+r.zhi+'（'+r.wx+'）压伏神'+r.fu.gan+r.fu.zhi+'（'+r.fu.wx+'），'+
+        r.fu.rel+'——'+fuTxt[r.fu.rel]).join('；') + '。'+
+      '**注意方向**：生克是「水生木」「金生水」这个顺序，飞神在前、伏神在后，不要反着读。');
   }
   add('六神', '青龙、朱雀、勾陈、螣蛇、白虎、玄武，按日干起。只给情状色彩，不主吉凶，单看不成立。');
 
@@ -1552,6 +1594,17 @@ function termNotes(cast, primary, changed, mv, rule){
   }
   add('旺衰（日月对爻）', '日月与某爻的五种关系：比和（同五行）、生（日月生爻）、泄（爻生日月）、耗（爻克日月）、克（日月克爻）。'+
     '只定位置与力度方向，不等于吉凶。「月 克／日 耗」这种写法就是这一层。');
+
+  if (cast.yaoRels.length){
+    add('爻与爻的关系（卦内）', '本卦六爻**彼此之间**的冲合刑害。这和上面「日月对爻」是两回事：日月管旺衰，爻与爻管这件事内部各方怎么牵扯。'+
+      '世应这一对尤其要看——世应相冲、相克、相害主阻隔，相合、相生主顺。'+
+      '本卦：' + cast.yaoRels.map(p => '第'+p.a+'爻'+p.az+'（'+p.alq+'）与第'+p.b+'爻'+p.bz+'（'+p.blq+'）'+
+        (p.isSY ? '【世应】' : '') + relWords(p.rels, p.az, p.bz, cast.rows.map(r => r.zhi))).join('；') + '。'+
+      '**这一层是客观摆出来的，不要因为某一爻是静爻就当它不起作用**——静爻之间的刑害照样成立。');
+  }
+  add('日辰、月建能不能入局', '日辰、月建可以**冲合某一爻**（叫引动），但它们不是卦中之爻。'+
+    '三刑、三合局以**卦里真实存在的支**为主；若某一组的第三支不在卦中、只靠日辰或月建补位，'+
+    '要说清是「借日辰（月建）成局」，力量次一等，不能与卦中三支俱全等量齐观，更不宜据此下重断。');
 
   /* 动变 */
   add('变爻 / 回头', '动爻变出的那一爻叫变爻。「回头生」「回头克」等，说的是变爻回过头来对本爻的作用。'+
@@ -1596,12 +1649,25 @@ function copyAllText(){
   const yingPos = cast.rows.findIndex(r => r.isYing) + 1;
   const L = [];
 
-  L.push('# 六爻卦 · 请直接为我解这一卦');
+  /* 第一轮只做摘要的根因：整段以「# 六爻卦」开头、九个章节一路排下来，
+     模型容易当成一份待整理的文档来处理。把命令提到最前面、用问句起头，
+     并直接点名「这份文档是……总结如下」这种开头算错，才能让它按问答对待。 */
+  L.push('请直接解下面这一卦。现在就解，不要总结，不要复述，也不要问我是不是要开始。');
+  L.push('');
+  L.push('我要问的是：' + (state.question || '（见下文「一、所问」）'));
+  L.push('');
+  L.push('下面是我的起卦数据，**不是要你整理的文章**。如果你的开头写成' +
+    '「这份文档是……」「完整信息总结如下」「我先梳理一下卦象」，那就是答错了——' +
+    '跳过那一步，第一个字就写结论。');
+  L.push('');
+  L.push('---');
+  L.push('');
+  L.push('# 六爻卦 · 解卦请求');
   L.push('');
   L.push('## 〇、你的任务：现在就解，不要复述');
   L.push('');
-  L.push('下面是一卦的完整装卦数据。提问者**完全不懂周易**，要的是**结论和依据**，' +
-    '不是把上面的信息换个说法再讲一遍。请直接按六爻断卦的完整次序往下推。');
+  L.push('提问者**完全不懂周易**，要的是**结论和依据**，不是把下面的信息换个说法再讲一遍。' +
+    '请直接按六爻断卦的完整次序往下推。');
   L.push('');
   L.push('**第一段只写三句**：这一卦对所问之事的总判断（成或不成、吉或凶、快或慢），一句话点明主要依据是哪一爻、哪条关系。不铺垫，不客套，' +
     '不要写「以下是对这一卦的解读」「我先把卦象梳理一遍」这类开场，直接从结论句开始。');
@@ -1612,7 +1678,8 @@ function copyAllText(){
     '说明为什么取它；一爻不够可并取两爻，标出主辅。');
   L.push('2. **看旺衰**。用神在月建、日辰下的实际状态：得令还是失令，受生扶还是受克制，有没有月破、有没有日冲（旺相为暗动、休囚为日破）。要给强弱判断，不要只罗列。');
   L.push('3. **看动变**。哪几爻动、动爻与用神是什么关系、化出之爻是回头生克还是进退神、变爻之间怎么互动、有没有成三合局。');
-  L.push('4. **看世应与其馀**。世应各代表谁、彼此关系如何；忌神／原神／仇神落在哪一爻；旬空之支落在卦上何处、是否待出空。');
+  L.push('4. **看世应与其馀**。世应各代表谁、彼此关系如何（五行上是生是克，地支上是冲是合是刑是害，两层都要说）；'+
+    '忌神／原神／仇神落在哪一爻；旬空之支落在卦上何处、是否待出空；伏神压在谁下面、飞神与伏神谁生谁。');
   L.push('5. **引经文**。按后文「本次取断」给出的规则，读该读的卦辞或爻辞。**先翻成白话再解释**——' +
     '例如「龙战于野，其血玄黄」，要先说龙在旷野上相斗、流出的血青黄混杂（玄是青黑，黄是土黄），' +
     '古人以此形容争斗惨烈、双方俱伤；讲清这层，再谈它对应到所问之事上是什么意思。不要只甩一句古文。');
@@ -1627,6 +1694,12 @@ function copyAllText(){
   L.push('');
   L.push('**术语就地拆开，但不要打断断卦**。六亲、世应、旬空、月建、日辰、动爻、变卦、伏神、进退神、回头生克、六冲、六合、相刑、六害、月破、变爻之间的关系——' +
     '第一次出现时用一句大白话说清它在讲什么，别默认我看得懂。在本卦里的确切含义见「术语约定」一节，以那节的口径为准。');
+  L.push('');
+  L.push('**动手之前先扫这五处，一处都不许跳**：'+
+    '① 月破、日冲分别落在哪一爻；② 旬空两支各自落在哪一爻、还是「空亡无所着落」；'+
+    '③ 世应这一对，五行上是生是克、地支上是冲是合是刑是害；④ 用神与忌神所在的两爻之间又是什么关系；'+
+    '⑤ 伏神压在谁下面、飞神与伏神谁生谁。'+
+    '表里已列出的关系要全部用上，表里没有的不要凭空替它补。');
   L.push('');
   L.push('**输出结构照这个来**：① 三句结论 ② 用神与旺衰 ③ 动变与关键关系 ④ 经文白话翻译与解释 ⑤ 吉凶与应期的完整推断 ⑥ 建议。');
   L.push('');
@@ -1682,7 +1755,7 @@ function copyAllText(){
       ? '→'+r.bian.gan+r.bian.zhi+' '+r.bian.wx+'（'+r.bian.lq+'，'+r.bian.note+
         (r.bian.zr.length ? '，'+r.zhi+'→'+r.bian.zhi+' '+bianZrText(r.bian) : '')+'）'
       : '—';
-    const lq = r.lq + (r.fu ? '（伏神 '+r.fu.lq+' '+r.fu.gan+r.fu.zhi+'）' : '');
+    const lq = r.lq + (r.fu ? '（伏神 '+r.fu.lq+' '+r.fu.gan+r.fu.zhi+' '+r.fu.wx+'，'+r.fu.rel+'）' : '');
     L.push('| 第'+p+'爻 | '+r.liushen+' | '+lq+' | '+r.gan+r.zhi+' | '+r.wx+' | '+sy+
       ' | '+SX[r.v]+' | '+bian+
       ' | '+relCell(r.yueWx, r.yueZ, true)+
@@ -1703,12 +1776,15 @@ function copyAllText(){
     L.push('- **'+d.zhi+'**（'+d.wx+'）：'+kongText(d, false));
   });
 
+  /* 卦里实有的支：判断「三刑」是否三支齐全要用它，两处共用，先取出来 */
+  const guaZhi = cast.rows.map(r => r.zhi);
+
   if (cast.bianRels.length || cast.heJu.length){
     L.push('');
     L.push('**变爻之间的关系**（多个动爻化出之支彼此怎么互动）：');
     L.push('');
     cast.bianRels.forEach(p => {
-      const txt = p.rels.length ? relWords(p.rels, p.az, p.bz) : '既无冲合，也无刑害';
+      const txt = p.rels.length ? relWords(p.rels, p.az, p.bz, guaZhi) : '既无冲合，也无刑害';
       L.push('- '+YAO_CN[p.a-1]+'爻 化 '+p.ag+'（'+p.awx+'）× '+YAO_CN[p.b-1]+'爻 化 '+p.bg+'（'+p.bwx+
         '）：' + p.az+p.bz + ' — ' + txt + '；五行上 ' + p.wx);
     });
@@ -1717,6 +1793,20 @@ function copyAllText(){
     });
     L.push('');
     L.push('> 合与刑可以并存。巳申既是六合，又同属寅巳申三刑——不是二选一，而是两层同时成立。');
+  }
+
+  if (cast.yaoRels.length){
+    L.push('');
+    L.push('**爻与爻之间的关系**（卦内六爻两两之间，与月建日辰那两列无关）：');
+    L.push('');
+    cast.yaoRels.forEach(p => {
+      L.push('- 第'+p.a+'爻 '+p.az+'（'+p.alq+'） × 第'+p.b+'爻 '+p.bz+'（'+p.blq+'）'+
+        (p.isSY ? '　**世应这一对**' : (p.hasShi ? '　（涉世爻）' : (p.hasYing ? '　（涉应爻）' : '')))+
+        '：' + relWords(p.rels, p.az, p.bz, guaZhi));
+    });
+    L.push('');
+    L.push('> 这一层和「月建／日辰」那两列不是一回事：日月定旺衰，爻与爻定卦内各方彼此的牵扯。'+
+      '静爻之间的刑冲合害照常成立，不因为它没动就不算。');
   }
 
   L.push('');
@@ -1790,6 +1880,13 @@ function copyAllText(){
   L.push('');
   L.push('*月建以节气为界（非农历月初一），查的是内置精确节气表（1900–2100），误差 ≤1 分钟；'+
     '日辰按东八区取日历日、子时（23:00）即入次日；变爻六亲仍以本卦卦宫论。*');
+  L.push('');
+  L.push('---');
+  L.push('');
+  /* 收尾再推一把：长文末尾的一句命令，权重往往比开头的说明更高。 */
+  L.push('**数据到此为止。现在直接开始解卦。**'+
+    '第一句就是三句结论，然后按 ①取用神 ②看旺衰 ③看动变 ④世应与其馀 ⑤经文白话 ⑥吉凶应期 ⑦建议 一路写完。'+
+    '不要概述本文，不要写「以上是卦象信息」，也不要先问我理解得对不对——我要的就是你现在的判断。');
 
   return L.join('\n');
 }
@@ -1946,12 +2043,14 @@ function showResult(){
   h += yaoTable(cast, primary, riGz);
   h += kongBox(cast);
   h += bianBox(cast);
+  h += yaoBox(cast);
   h += '<div class="know"><div class="know-t">这一层怎么看</div>'+
     '<p><span class="tag z">世</span>是'+t('shi-ying','世爻')+'（我方），<span class="tag j">应</span>是应爻（对方或外部）。逐爻的'+t('liu-qin','六亲')+'是人事分类槽位，'+t('liu-shen','六神')+'只给情状色彩。</p>'+
     '<p>「日月」列每行是两个标签：<strong>月 克</strong>／<strong>日 耗</strong>这类是五行层面的'+t('wang-shuai','旺衰')+'；紧随其后的<span class="tag k">冲</span><span class="tag w">合</span><span class="tag g">刑</span><span class="tag g">害</span>是'+t('zhi-rel','支层面的冲合刑害')+'。两套要分开看：'+
     '子水克午火是<em>克</em>，子午又是六冲——「克而逢冲」与「单纯受克」判法不同，所以这里不合并成一个字。</p>'+
     '<p>「冲」在月建一列另标'+t('yue-po','月破')+'（<span class="tag k">冲·月破</span>），在日辰一列是'+t('ri-chong','日冲')+'——旺相为暗动、休囚为日破，同一卦里两者可以同时落在一爻上。</p>'+
     '<p><span class="tag k">空</span>是'+t('xun-kong','旬空')+'，表下另有'+t('kong-luo','旬空落点')+'：空亡之支若根本不在卦上，它就不起作用，不必再按空论。红字是'+t('dong-bian','动变')+'化出的爻，多个动爻之间怎么互动见'+t('bian-rel','变爻之间的关系')+'。</p>'+
+    '<p>表下还有一块'+t('yao-rel','爻与爻之间的关系')+'：六爻彼此之间的冲合刑害。它和日月两列是两层——日月管这一爻有没有力，爻与爻管卦里各方谁跟谁较劲。世应那一对最值得先看。</p>'+
     '<p><strong>哪个六亲对应你的事，由你认领</strong>——见'+t('yongshen','用神')+'。</p></div>';
   h += '</div>';
 
@@ -2046,15 +2145,19 @@ function yaoTable(cast, hex, riGz){
 }
 
 /* 刑的名称要写全，只写「刑」看不出是哪一组 */
-function xingName(a, b){
+/* present：卦里实际存在的支。三刑要三支齐全才叫「三刑」；只出现两支时
+   写「丑戌相刑」，不能写成「丑戌未三刑」——那会让读卦的人以为未也在卦中，
+   进而拿日辰去补第三支凑成局。 */
+function xingName(a, b, present){
   if (a === b) return '自刑';
-  if (XING_G3[0].includes(a) && XING_G3[0].includes(b)) return '寅巳申三刑';
-  if (XING_G3[1].includes(a) && XING_G3[1].includes(b)) return '丑戌未三刑';
-  return '子卯相刑';
+  const pair = a + b + '相刑';                 // 这一对本身的名字，永远对
+  const g = XING_G3.find(g => g.includes(a) && g.includes(b));
+  if (g && g.every(z => (present || []).includes(z))) return g.join('') + '三刑';
+  return pair;
 }
 const ZREL_NAME = {冲:'六冲', 合:'六合', 刑:'刑', 害:'六害', 自刑:'自刑'};
-function relWords(rels, a, b){
-  return rels.map(r => r === '刑' ? xingName(a, b) : ZREL_NAME[r]).join(' · ');
+function relWords(rels, a, b, present){
+  return rels.map(r => r === '刑' ? xingName(a, b, present) : ZREL_NAME[r]).join(' · ');
 }
 /* 本爻与它所化出之支的关系。五行上可能只是「比和」，地支上却是回头冲、
    回头合、回头害——辰化戌、子化丑这类，只看五行会把整层丢掉。 */
@@ -2074,11 +2177,30 @@ function kongBox(cast){
   return h;
 }
 
+/* 卦内六爻两两之间的关系。静卦没有变爻可看，世应与其余五爻的冲合刑害
+   就是主要线索——酉戌相害、丑午相害这类，只给日月两列会整层漏掉。 */
+function yaoBox(cast){
+  if (!cast.yaoRels || !cast.yaoRels.length) return '';
+  let h = '<div class="judge"><div class="jd-h">'+t('yao-rel','爻与爻之间的关系')+
+    '<small>卦内六爻两两怎么牵扯，与月建日辰那两列不是一回事</small></div>';
+  cast.yaoRels.forEach(p => {
+    const tag = p.isSY ? '<span class="tag j">世应</span> ' :
+                (p.hasShi ? '<span class="tag z">世</span> ' :
+                (p.hasYing ? '<span class="tag j">应</span> ' : ''));
+    h += '<div class="jd-row">'+tag+
+      '<b>'+YAO_CN[p.a-1]+'爻</b>'+p.az+'<span class="dim">'+p.alq+'</span>　×　'+
+      '<b>'+YAO_CN[p.b-1]+'爻</b>'+p.bz+'<span class="dim">'+p.blq+'</span>'+
+      '<span class="jd-t"><span class="zd">'+p.az+p.bz+'</span> — <strong>'+relWords(p.rels, p.az, p.bz, cast.rows.map(r => r.zhi))+'</strong></span></div>';
+  });
+  h += '</div>';
+  return h;
+}
+
 function bianBox(cast){
   if (!cast.bianRels.length && !cast.heJu.length) return '';
   let h = '<div class="judge"><div class="jd-h">'+t('bian-rel','变爻之间的关系')+'<small>动爻化出之支彼此怎么互动</small></div>';
   cast.bianRels.forEach(p => {
-    const txt = p.rels.length ? relWords(p.rels, p.az, p.bz) : '既无冲合，也无刑害';
+    const txt = p.rels.length ? relWords(p.rels, p.az, p.bz, cast.rows.map(r => r.zhi)) : '既无冲合，也无刑害';
     h += '<div class="jd-row">'+
       '<b>'+YAO_CN[p.a-1]+'爻</b> 化 '+p.ag+'（'+p.awx+'）　×　'+
       '<b>'+YAO_CN[p.b-1]+'爻</b> 化 '+p.bg+'（'+p.bwx+'）'+

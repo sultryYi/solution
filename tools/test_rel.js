@@ -52,7 +52,8 @@ global.crypto = require('crypto').webcrypto;
 const api = new Function(scripts.join('\n') + `
   return {showResult, state, HEX, copyAllText, buildCast, BY_NAME,
           zhiRels, ZHI_CHONG, ZHI_HE6, ZHI_HAI, ZHI_SANHE, XING_SELF,
-          kongText, relWords, wxDir, ZHI, ZHI_WX, YAO_CN, dayGZ, monthZhi, xunKong};
+          kongText, relWords, wxDir, ZHI, ZHI_WX, YAO_CN, dayGZ, monthZhi, xunKong,
+          xingName};
 `)();
 
 /* ---------- 断言 ---------- */
@@ -126,7 +127,15 @@ eq('辰辰不算刑（爻与月建同支只是值月）', api.zhiRels('辰','辰
 console.log('\n== 巳申：合与刑并存 ==');
 const sj = api.zhiRels('巳','申');
 chk('巳申同时含合与刑', sj.includes('合') && sj.includes('刑'), sj);
-chk('写成「六合 · 寅巳申三刑」', api.relWords(sj, '巳', '申') === '六合 · 寅巳申三刑', api.relWords(sj, '巳', '申'));
+/* 三刑要三支齐全才叫三刑。只有巳申两支时写「巳申相刑」，否则读卦的人
+   会以为寅也在卦中，拿日辰去补第三支凑局。 */
+chk('只有巳申两支时写「六合 · 巳申相刑」', api.relWords(sj, '巳', '申') === '六合 · 巳申相刑', api.relWords(sj, '巳', '申'));
+chk('巳申寅三支齐全才写三刑', api.relWords(sj, '巳', '申', ['巳','申','寅']) === '六合 · 寅巳申三刑',
+  api.relWords(sj, '巳', '申', ['巳','申','寅']));
+chk('丑戌两支不足三刑', api.relWords(['刑'], '丑', '戌', ['丑','戌']) === '丑戌相刑',
+  api.relWords(['刑'], '丑', '戌', ['丑','戌']));
+chk('丑戌未三支齐全写三刑', api.relWords(['刑'], '丑', '戌', ['丑','戌','未']) === '丑戌未三刑',
+  api.relWords(['刑'], '丑', '戌', ['丑','戌','未']));
 chk('五行是火克金', api.wxDir('火','金') === '火克金', api.wxDir('火','金'));
 chk('五行是金克木', api.wxDir('金','木') === '金克木', api.wxDir('金','木'));
 chk('五行相生方向对', api.wxDir('土','金') === '土生金', api.wxDir('土','金'));
@@ -256,9 +265,96 @@ const txt = api.copyAllText();
 chk('导出含旬空研判', txt.includes('**旬空研判**'));
 chk('导出含变爻之间的关系', txt.includes('**变爻之间的关系**'));
 chk('导出含月破写法', txt.includes('克·冲（月破）'));
-chk('导出含巳申合刑', txt.includes('六合 · 寅巳申三刑'));
+chk('导出含巳申合刑', txt.includes('六合 · 巳申相刑'));
 chk('导出含「合与刑可以并存」的提示', txt.includes('合与刑可以并存'));
 chk('导出不再出现 undefined', !/undefined|NaN/.test(txt));
+
+/* ---------- 11. 卦内六爻两两之间的关系 ---------- */
+console.log('\n== 11. 爻与爻之间的关系 ==');
+{
+  const at = new Date(Date.UTC(2026, 11, 11, 1, 11));   // 北京 2026-12-11 09:11
+  /* 雷风恒，静卦。世三应六，酉戌相害；另有丑午害、亥申害、丑戌刑。 */
+  const heng = api.buildCast(api.BY_NAME['恒'], [{v:8},{v:7},{v:7},{v:7},{v:8},{v:8}], at);
+  const sig = heng.yaoRels.map(p => p.a + p.az + p.b + p.bz + p.rels.join(''));
+  chk('恒卦四对关系', JSON.stringify(sig) === JSON.stringify([
+    '1丑4午害', '1丑6戌刑', '2亥5申害', '3酉6戌害']), sig);
+  const sy = heng.yaoRels.filter(p => p.isSY);
+  chk('恒卦世应一对被标出', sy.length === 1 && sy[0].a === 3 && sy[0].b === 6, sy.map(p=>p.a+'-'+p.b));
+  chk('恒卦世应为六害', sy[0] && sy[0].rels.includes('害'), sy[0] && sy[0].rels);
+  chk('卦中无未，丑戌只写相刑不写三刑',
+    api.relWords(sy.length ? ['刑'] : ['刑'], '丑', '戌', heng.rows.map(r=>r.zhi)) === '丑戌相刑',
+    api.relWords(['刑'], '丑', '戌', heng.rows.map(r=>r.zhi)));
+
+  /* 乾：子午、寅申、辰戌三对六冲，世六应三 -> 世应相冲 */
+  const qian = api.buildCast(api.BY_NAME['乾'], [{v:7},{v:7},{v:7},{v:7},{v:7},{v:7}], at);
+  const qsig = qian.yaoRels.map(p => p.az + p.bz + '/' + p.rels.join('')).sort();
+  /* 寅申既是六冲，又同属寅巳申三刑组，所以是「冲刑」；子午只是冲，辰戌只是冲 */
+  chk('乾卦三对：子午冲、寅申冲刑、辰戌冲',
+    JSON.stringify(qsig) === JSON.stringify(['子午/冲','寅申/冲刑','辰戌/冲']), qsig);
+  const qsy = qian.yaoRels.filter(p => p.isSY);
+  chk('乾卦世应相冲', qsy.length === 1 && qsy[0].rels.includes('冲'), qsy.map(p=>p.az+p.bz));
+
+  /* 静卦也要列：关系与动爻无关 */
+  chk('静卦照样有爻间关系', heng.rows.every(r => !r.moving) && heng.yaoRels.length > 0);
+
+  /* 越界与自洽：64 卦逐卦检查 */
+  let bad = [];
+  api.HEX.forEach(hx => {
+    const c = api.buildCast(api.BY_NAME[hx.name], [{v:7},{v:7},{v:7},{v:7},{v:7},{v:7}], at);
+    const seen = new Set();
+    c.yaoRels.forEach(p => {
+      const k = p.a + '-' + p.b;
+      if (seen.has(k)) bad.push(hx.name + ' 重复 ' + k);
+      seen.add(k);
+      if (p.a >= p.b) bad.push(hx.name + ' 顺序错 ' + k);
+      if (!p.rels.length) bad.push(hx.name + ' 空关系 ' + k);
+      if (p.az === p.bz && !p.rels.includes('自刑')) bad.push(hx.name + ' 同支未标自刑 ' + k);
+      const back = api.zhiRels(p.az, p.bz, true);
+      if (JSON.stringify(back) !== JSON.stringify(p.rels)) bad.push(hx.name + ' 与 zhiRels 不一致 ' + k);
+    });
+  });
+  chk('64 卦爻间关系自洽（无重复、顺序正确、与 zhiRels 一致）', bad.length === 0, bad.slice(0,6));
+}
+
+/* ---------- 12. 飞神与伏神 ---------- */
+console.log('\n== 12. 飞伏生克方向 ==');
+{
+  const at = new Date(Date.UTC(2026, 11, 11, 1, 11));
+  const heng = api.buildCast(api.BY_NAME['恒'], [{v:8},{v:7},{v:7},{v:7},{v:8},{v:8}], at);
+  const fu = heng.rows.filter(r => r.fu);
+  chk('恒卦只有一处伏神', fu.length === 1, fu.map(r=>r.pos));
+  chk('恒卦伏神在二爻，庚寅木兄弟', fu[0] && fu[0].pos === 2 && fu[0].fu.zhi === '寅' && fu[0].fu.lq === '兄弟',
+    fu[0] && (fu[0].pos + ' ' + fu[0].fu.lq + fu[0].fu.zhi));
+  chk('飞神亥水生伏神寅木 -> 飞生伏', fu[0] && fu[0].fu.rel === '飞生伏', fu[0] && fu[0].fu.rel);
+
+  /* 五种方向都要出现得到，且方向不能反 */
+  const rels = new Set();
+  api.HEX.forEach(hx => {
+    const c = api.buildCast(api.BY_NAME[hx.name], [{v:7},{v:7},{v:7},{v:7},{v:7},{v:7}], at);
+    c.rows.forEach(r => { if (r.fu) rels.add(r.fu.rel); });
+  });
+  /* 伏神取的是卦中缺失的那个六亲，六亲与五行一一对应，所以伏神与飞神
+     不可能同五行——「比和」这一支在 64 卦里不可达，只作兜底。 */
+  chk('四种飞伏关系都出现过', ['飞生伏','伏生飞','飞克伏','伏克飞'].every(x => rels.has(x)),
+    [...rels].join(' '));
+  chk('伏神与飞神不会同五行（故无比和）', !rels.has('比和'), [...rels].join(' '));
+
+  /* 逐卦验算方向：以五行生克公式重算一遍 */
+  const SHENG = {木:'火',火:'土',土:'金',金:'水',水:'木'};
+  const KE = {木:'土',土:'水',水:'火',火:'金',金:'木'};
+  let bad = [];
+  api.HEX.forEach(hx => {
+    const c = api.buildCast(api.BY_NAME[hx.name], [{v:7},{v:7},{v:7},{v:7},{v:7},{v:7}], at);
+    c.rows.forEach(r => {
+      if (!r.fu) return;
+      const f = r.wx, v = r.fu.wx;
+      const want = f === v ? '比和' : SHENG[f] === v ? '飞生伏' : SHENG[v] === f ? '伏生飞' :
+                   KE[f] === v ? '飞克伏' : '伏克飞';
+      if (r.fu.rel !== want) bad.push(hx.name + '第' + r.pos + '爻 ' + f + '/' + v + ' 得' + r.fu.rel + ' 应' + want);
+    });
+  });
+  chk('64 卦飞伏方向全部正确', bad.length === 0, bad.slice(0,6));
+}
 
 console.log('\n结果：' + ok + ' 通过 / ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

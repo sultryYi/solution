@@ -183,6 +183,18 @@ console.log('\n== 4. 术语节按本卦内容裁剪 ==');
   chk('术语节不再出现「不判吉凶」这类限制', !/不判吉凶|不给应期|不指定用神/.test(still.txt));
   chk('总列旬空落点', still.txt.includes('**旬空落点**') && /无所着落/.test(still.txt));
   chk('总列克与冲分开', /不是重复/.test(still.txt));
+
+  /* 爻与爻、飞伏两层的口径必须给出，否则 AI 会自己按错的读法补 */
+  chk('列「爻与爻的关系（卦内）」', still.txt.includes('**爻与爻的关系（卦内）**'));
+  chk('说明静爻之间的刑害照常成立', /静爻之间的刑害照样成立/.test(still.txt));
+  chk('列「日辰、月建能不能入局」', still.txt.includes('**日辰、月建能不能入局**'));
+  chk('说明借日辰成局力量次一等', /次一等/.test(still.txt));
+  /* 乾卦六亲俱全、没有伏神，换恒卦（二爻飞神亥水压伏神寅木）来验 */
+  const heng = build([{v:8},{v:7},{v:7},{v:7},{v:8},{v:8}]);
+  chk('恒卦确有伏神', heng.cast.rows.some(r => r.fu));
+  chk('伏神条给出飞伏方向', /飞生伏|伏生飞|飞克伏|伏克飞/.test(heng.txt), heng.txt.slice(0,80));
+  chk('伏神条点名「飞神生伏神」而不是反着写', /飞生伏——飞神生伏神/.test(heng.txt));
+  chk('伏神条警告不要反着读', /不要反着读/.test(heng.txt));
 }
 
 /* ---------- 5. 全量导出 ---------- */
@@ -218,6 +230,7 @@ console.log('\n== 5. 64 卦 × 64 种动爻组合导出 ==');
     }
   });
   chk('4096 次导出章节完整、无 undefined', bad === 0, problems);
+  chk('术语条目数在 14–40 之间', minN >= 14 && maxN <= 40, minN + '~' + maxN);
   console.log('  术语条目数区间：' + minN + ' ~ ' + maxN);
 }
 
