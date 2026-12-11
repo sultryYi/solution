@@ -77,24 +77,6 @@ h2{font-family:var(--serif);font-size:19px;font-weight:400;letter-spacing:.05em}
 }
 .field textarea:focus{border-color:var(--zhu2);box-shadow:0 0 0 3px var(--zhu-bg)}
 .field textarea::placeholder{color:var(--ink3)}
-.tin{
-  width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;
-  padding:11px 13px;font-family:var(--mono);font-size:14px;color:var(--ink);
-  outline:none;transition:.16s;
-}
-.tin:focus{border-color:var(--zhu2);box-shadow:0 0 0 3px var(--zhu-bg)}
-.tin.num{width:96px;padding:8px 10px;font-size:13.5px}
-.tcorr{margin-top:12px;border-left:2px solid var(--line);padding-left:14px}
-.tcorr summary{cursor:pointer;font-size:12.5px;color:var(--ink3);letter-spacing:.04em;outline:none}
-.tcorr summary:hover{color:var(--ink2)}
-.tcorr-b{margin-top:12px}
-.tcorr-b .hint{margin-top:10px}
-.trow{display:flex;align-items:center;gap:9px;margin-bottom:12px}
-.trow .tl{font-size:12.5px;color:var(--ink2);letter-spacing:.08em}
-.trow .unit{font-size:12.5px;color:var(--ink3)}
-.tchk{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--ink2);
-  line-height:1.7;margin-bottom:9px;cursor:pointer}
-.tchk input{margin-top:3px;accent-color:var(--zhu);flex:none}
 .methods{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .method{
   border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--card);
@@ -454,25 +436,6 @@ table.yao tr.mv .bar i{background:var(--zhu)}
             <span>五十蓍草，分二挂一揲四归奇，三变一爻。偏老阳</span>
           </button>
         </div>
-      </div>
-
-      <div class="field">
-        <label>起卦时间</label>
-        <input class="tin" id="in-t" type="datetime-local" step="60">
-        <p class="hint" style="margin-top:8px">默认取此刻，一律按<strong>北京时间</strong>计——不跟你设备的时区走，出国也不会换错日辰。想占的是别的时刻，直接改。</p>
-        <details class="tcorr">
-          <summary>时间校正 · 经度 / 真太阳时 / 换日</summary>
-          <div class="tcorr-b">
-            <div class="trow">
-              <span class="tl">经度</span>
-              <input class="tin num" id="in-lon" type="number" min="0" max="180" step="0.1" value="120">
-              <span class="unit">°E</span>
-            </div>
-            <label class="tchk"><input type="checkbox" id="chk-solar"> 用真太阳时（经度差 × 4 分钟 ＋ 均时差）</label>
-            <label class="tchk"><input type="checkbox" id="chk-zi23" checked> 子时（23:00）即换日辰</label>
-            <p class="hint">东八区标准经线是 120°E。北京约 116.4°E，差 14 分钟；乌鲁木齐约 87.6°E，差两个多小时。均时差另在 ±16 分钟间摆动。这些只影响<b>日界</b>前后那一小段——离日界远的时候，开不开都一样。</p>
-          </div>
-        </details>
       </div>
 
       <button class="gobtn" id="btn-start" disabled>开 始 摇 卦</button>
@@ -1348,19 +1311,16 @@ $$('.method').forEach(b => b.onclick = () => {
 });
 $$('.nav button').forEach(b => b.onclick = () => {
   if (b.dataset.go === 'hist') renderHist();
-  if (b.dataset.go === 'ask') refreshTimeDefault();
   go(b.dataset.go);
 });
 
 const pad2 = n => String(n).padStart(2,'0');
-/* Date -> 东八区墙钟串，供 datetime-local 与导出文本使用 */
+/* Date -> 东八区墙钟串，供结果页与导出文本使用。设备时区不参与。 */
 function bjParts(d){
   const t = new Date(d.getTime() + 8*3600000);
   return {y:t.getUTCFullYear(), mo:t.getUTCMonth()+1, d:t.getUTCDate(),
           hh:t.getUTCHours(), mi:t.getUTCMinutes()};
 }
-const bjInput = d => { const p = bjParts(d);
-  return p.y+'-'+pad2(p.mo)+'-'+pad2(p.d)+'T'+pad2(p.hh)+':'+pad2(p.mi); };
 const bjText  = d => { const p = bjParts(d);
   return p.y+'-'+pad2(p.mo)+'-'+pad2(p.d)+' '+pad2(p.hh)+':'+pad2(p.mi); };
 /* 时间口径的脚注：真太阳时、子时换日，都要在结果里写出来，别让它悄悄发生 */
@@ -1372,34 +1332,17 @@ function timeNote(ck){
   return a.length ? '（'+a.join('；')+'）' : '';
 }
 
-/* 起卦时间：默认跟着「此刻」走，但用户一改就锁定，不再覆盖他填的值。
-   页面开着几小时不动也不会拿着打开时的旧时刻去起卦。 */
-let tTouched = false;
-$('#in-t').oninput = () => { tTouched = true; };
-function refreshTimeDefault(force){
-  if (force || !tTouched) $('#in-t').value = bjInput(new Date());
-}
-
 $('#btn-start').onclick = () => {
   state.lines = [];
   state.slotsFilled = 0;
-  /* 未改动则用此刻（并同步输入框）；改了就按东八区解释（+08:00），不用设备时区 */
-  let at = new Date();
-  if (tTouched){
-    const raw = ($('#in-t').value || '').trim();
-    if (raw){
-      const d = new Date(raw.length === 16 ? raw + ':00+08:00' : raw + '+08:00');
-      if (!isNaN(d.getTime())) at = d;
-    }
-  } else {
-    refreshTimeDefault(true);
-  }
-  state.day = at;
+  /* 起卦时刻一律取此刻，按东八区解释（不跟设备时区走）。
+     时间校准走默认口径：120°E、不算真太阳时、子时 23:00 换日。
+     界面不再暴露这几项——排盘照旧受它们影响，只是不再让用户设。 */
+  state.day = new Date();
   state.ts = state.day.getTime();
-  const lon = parseFloat($('#in-lon').value);
-  state.lon = isFinite(lon) ? lon : 120;
-  state.solar = $('#chk-solar').checked;
-  state.zi23  = $('#chk-zi23').checked;
+  state.lon   = 120;
+  state.solar = false;
+  state.zi23  = true;
   state.baseline = $('#in-b').value.trim();
   $('#cast-q').textContent = state.question;
   buildSlots();
@@ -1410,9 +1353,6 @@ $('#btn-start').onclick = () => {
   b.textContent = state.method === 'coin' ? '摇 第 一 爻' : '演 第 一 爻';
   go('cast');
 };
-/* 打开页面就把「现在」填进去，让默认值看得见、改得动 */
-refreshTimeDefault(true);
-
 function buildSlots(){
   const posName = ['初','二','三','四','五','上'];
   let h = '';
@@ -1593,7 +1533,7 @@ function termNotes(cast, primary, changed, mv, rule){
   add('旬空落点', '空亡之支是否真的出现在卦上：是月建则当令不空；落在某一爻则该爻标「空」；落在伏神或变爻另有说法；'+
     '若在六爻、伏神、变爻里都找不到，则「空亡无所着落」——这一支对本卦不起作用，**不要**当成某个爻落空来读。'+
     '本卦逐支的落点已在第四节列出。');
-  add('出空 / 填实', '空亡之支过了这一旬即「出空」，日辰或月建走到该支即「填实」。旺相逢空是等出空填实，休囚逢空才是真落空——分这一层要看旺衰，本工具**不判**。');
+  add('出空 / 填实', '空亡之支过了这一旬即「出空」，日辰或月建走到该支即「填实」。旺相逢空是等出空填实的日子有应，休囚逢空才是真落空——表里只给落点，这一层请你结合旺衰判定。');
 
   /* 两层关系 */
   add('克', '五行相克，只表示气势上的压制（如子水克午火）。');
@@ -1604,11 +1544,11 @@ function termNotes(cast, primary, changed, mv, rule){
   add('害（六害）', '子未、丑午、寅巳、卯辰、申亥、酉戌。暗中受损，多不显。');
   if (hasPo){
     add('月破', '爻之支与**月建**相冲（子月见午、丑月见未之类）。它的来历是「冲」不是「克」，所以表里写「克·冲（月破）」——'+
-      '受月建克是因，被月建冲才叫破。破不破得住要看有无日辰生扶、是否临日辰、有无动爻来生（古书叫「破而不破」），本工具只标事实，不判。');
+      '受月建克是因，被月建冲才叫破。破不破得住要看有无日辰生扶、是否临日辰、有无动爻来生（古书叫「破而不破」）——表里只标事实，破得住破不住请你判定。');
   }
   if (hasRiChong){
     add('日冲 / 暗动 / 日破', '爻之支与**日辰**相冲。旺相的静爻被日冲反而动起来，叫「暗动」（不画动爻符号也起作用）；'+
-      '休囚之爻被日冲即散，叫「日破」。同一爻可以既月破又日冲。本工具只标「冲」，是暗动还是日破取决于旺衰，工具不判。');
+      '休囚之爻被日冲即散，叫「日破」。同一爻可以既月破又日冲。表里只标「冲」——是暗动还是日破，取决于旺衰，请你判定。');
   }
   add('旺衰（日月对爻）', '日月与某爻的五种关系：比和（同五行）、生（日月生爻）、泄（爻生日月）、耗（爻克日月）、克（日月克爻）。'+
     '只定位置与力度方向，不等于吉凶。「月 克／日 耗」这种写法就是这一层。');
@@ -1634,7 +1574,7 @@ function termNotes(cast, primary, changed, mv, rule){
   }
   if (cast.bianRels.length){
     add('变爻之间的关系', '两个以上动爻时，化出之支彼此之间的冲合刑害与五行生克——这是「两个动爻怎么互动」的关键。'+
-      '合与刑可并存：巳申既是六合，又同属寅巳申三刑，不是二选一。本工具只列客观关系，不判断指向什么。');
+      '合与刑可并存：巳申既是六合，又同属寅巳申三刑，不是二选一。这些关系指向什么，请你结合用神与所问之事判断。');
   }
   if (cast.heJu.length){
     add('三合局', '申子辰合水、亥卯未合木、寅午戌合火、巳酉丑合金，三支齐全才成局。'+
@@ -1645,7 +1585,7 @@ function termNotes(cast, primary, changed, mv, rule){
   add('取断（朱熹《易学启蒙·考变占》）', '按动爻数目决定读哪条经文：零爻动读本卦卦辞，一爻动读该爻爻辞，……六爻全动读变卦卦辞。'+
     '乾用九、坤用六是例外，另有专条。本卦取断为「'+rule.rule+'」。');
   add('用神', '所问之事对应的那个六亲或那一爻（问财取妻财、问工作取官鬼、问文书取父母……）。'+
-    '这是断卦的第一步，也是最容易取错的一步。**本工具不指定用神**，只把六个六亲都摆出来。');
+    '这是断卦的第一步，也是最容易取错的一步。**请按所问之事取定用神，并说明为什么取它**——六个六亲都已在表内，取错后面全错，所以这一步要把理由讲清。');
   return L;
 }
 
@@ -1656,23 +1596,39 @@ function copyAllText(){
   const yingPos = cast.rows.findIndex(r => r.isYing) + 1;
   const L = [];
 
-  L.push('# 六爻卦 · 请为我解读');
+  L.push('# 六爻卦 · 请直接为我解这一卦');
   L.push('');
-  L.push('## 〇、请这样解读');
+  L.push('## 〇、你的任务：现在就解，不要复述');
   L.push('');
-  L.push('提问者**完全不懂周易**。请按下面五条来答，不要跳步：');
+  L.push('下面是一卦的完整装卦数据。提问者**完全不懂周易**，要的是**结论和依据**，' +
+    '不是把上面的信息换个说法再讲一遍。请直接按六爻断卦的完整次序往下推。');
   L.push('');
-  L.push('1. **先翻译，再解释。** 凡是引用卦辞、爻辞、彖传、大象传、小象传，都要先用现代白话把这句话说清楚：字面是什么意思，其中的生僻字和意象各指什么，然后才谈它可能意味着什么。' +
-    '例如「龙战于野，其血玄黄」，要先说——龙在旷野上相斗，流出的血青黄混杂（玄是青黑，黄是土黄），古人以此形容争斗惨烈、双方俱伤；' +
-    '讲清这一层，再往下说它和所问之事的关系。**不要只甩一句古文就下结论。**');
-  L.push('2. **术语就地拆开。** 六亲、世应、旬空（含空亡落点）、月建、日辰、动爻、变卦、互卦、错卦、综卦、伏神、进退神、回头生克、六冲、六合、相刑、六害、月破、变爻之间的关系——第一次出现时用一句大白话说清它在讲什么，别默认我看得懂。' +
-    '**这些词在本卦里的确切含义见第五节「术语约定」，请一律以那节的口径为准**；若与你习惯的流派不同，按那节读，不要自行替换成别的含义。');
-  L.push('3. **给依据，不要只给结论。** 不要用「大吉」「凶」「宜」「忌」这类断语收尾。每说一层，都讲清是哪句经文、哪个爻位、哪条生克关系支撑的；' +
-    '同时说明还有哪些别的读法。判断我自己来做。');
-  L.push('4. **不要替我指定用神。** 若某个六亲或某个爻看起来与所问之事相关，可以说「若理解为……则……」，但不要断言「用神就是第几爻」。');
-  L.push('5. **建议结构**：① 先用一段日常语言说清这一卦的整体画面，不带术语；② 逐条翻译并解释本次取断的经文；' +
-    '③ 这些经文与所问之事的可能联系，分点列出、各自说明依据；④ 装卦参数（世应、动爻、六亲、日月、旬空）里值得注意的几处，逐条翻成人话；' +
-    '⑤ 最后列出我自己可以接着想的问题。');
+  L.push('**第一段只写三句**：这一卦对所问之事的总判断（成或不成、吉或凶、快或慢），一句话点明主要依据是哪一爻、哪条关系。不铺垫，不客套，' +
+    '不要写「以下是对这一卦的解读」「我先把卦象梳理一遍」这类开场，直接从结论句开始。');
+  L.push('');
+  L.push('**然后按下面的次序正式断卦**，每一步都要落到具体爻位与具体关系上：');
+  L.push('');
+  L.push('1. **取用神**。按所问之事定用神——问财取妻财、问工作功名取官鬼、问文书学业取父母、问子女医药取子孙、问同辈竞争取兄弟、问自身取世爻。' +
+    '说明为什么取它；一爻不够可并取两爻，标出主辅。');
+  L.push('2. **看旺衰**。用神在月建、日辰下的实际状态：得令还是失令，受生扶还是受克制，有没有月破、有没有日冲（旺相为暗动、休囚为日破）。要给强弱判断，不要只罗列。');
+  L.push('3. **看动变**。哪几爻动、动爻与用神是什么关系、化出之爻是回头生克还是进退神、变爻之间怎么互动、有没有成三合局。');
+  L.push('4. **看世应与其馀**。世应各代表谁、彼此关系如何；忌神／原神／仇神落在哪一爻；旬空之支落在卦上何处、是否待出空。');
+  L.push('5. **引经文**。按后文「本次取断」给出的规则，读该读的卦辞或爻辞。**先翻成白话再解释**——' +
+    '例如「龙战于野，其血玄黄」，要先说龙在旷野上相斗、流出的血青黄混杂（玄是青黑，黄是土黄），' +
+    '古人以此形容争斗惨烈、双方俱伤；讲清这层，再谈它对应到所问之事上是什么意思。不要只甩一句古文。');
+  L.push('6. **定吉凶与应期**。明确说出成与不成、吉与凶的倾向和程度；给出应期的推断（几时见分晓），' +
+    '依据要落在出空、填实、月建日辰的推移、或动爻所值之时上。');
+  L.push('7. **给建议**。基于以上判断，说清可以做什么、应当避开什么、还有哪些需要留意的变数。');
+  L.push('');
+  L.push('**你不必回避判断。** 允许并期待你：直接指定用神、直接判吉凶、直接推应期、直接给建议。' +
+    '凡是流派间有分歧的读法，先给主判断，再列备选与理由——但主判断必须给。');
+  L.push('');
+  L.push('**每条判断都要有依据**：哪一爻、哪个五行生克、哪条地支关系、哪句经文。不要空口下断语，也不要停在「可能」「因人而异」上不作结论。');
+  L.push('');
+  L.push('**术语就地拆开，但不要打断断卦**。六亲、世应、旬空、月建、日辰、动爻、变卦、伏神、进退神、回头生克、六冲、六合、相刑、六害、月破、变爻之间的关系——' +
+    '第一次出现时用一句大白话说清它在讲什么，别默认我看得懂。在本卦里的确切含义见「术语约定」一节，以那节的口径为准。');
+  L.push('');
+  L.push('**输出结构照这个来**：① 三句结论 ② 用神与旺衰 ③ 动变与关键关系 ④ 经文白话翻译与解释 ⑤ 吉凶与应期的完整推断 ⑥ 建议。');
   L.push('');
   L.push('## 一、所问');
   L.push('');
@@ -1772,9 +1728,9 @@ function copyAllText(){
   L.push('');
   L.push(...termNotes(cast, primary, changed, mv, rule));
   L.push('');
-  L.push('> **本工具的边界**：只做「装卦」——八宫、纳甲、六亲、世应、日月、旬空、动变这些客观关系。'+
-    '**不指定用神，不判吉凶，不给应期。** 凡是「哪一爻是用神」「这是暗动还是日破」'+
-    '「破而不破成不成立」「哪一天应验」这类问题，都要靠旺衰与所问之事来定，属于断卦，不属于装卦，工具一律不算。');
+  L.push('> **这一节的用处**：以上各条是工具给出的客观参数与口径，用来把事实摆准。'+
+    '**断卦的判断全部由你来做**——取哪个六亲为用神、暗动还是日破、破而不破成不成立、吉凶如何、几时应验，'+
+    '这些正是要你回答的问题，不必因为工具没给结论就回避。工具只负责数据，结论请你下。');
 
   L.push('');
   L.push('## 六、本次取断（按朱熹《易学启蒙·考变占》）');
@@ -1833,9 +1789,7 @@ function copyAllText(){
   L.push('---');
   L.push('');
   L.push('*月建以节气为界（非农历月初一），查的是内置精确节气表（1900–2100），误差 ≤1 分钟；'+
-    '日辰按东八区取日历日'+(state.zi23 ? '、子时（23:00）换日' : '、零点换日')+
-    (state.solar ? '，并已按经度 '+state.lon+'°E 换算真太阳时' : '')+
-    '；变爻六亲仍以本卦卦宫论。*');
+    '日辰按东八区取日历日、子时（23:00）即入次日；变爻六亲仍以本卦卦宫论。*');
 
   return L.join('\n');
 }
@@ -2217,12 +2171,7 @@ function loadRecord(id){
   state.slotsFilled = 6;
   $('#in-q').value = r.question;
   $('#in-b').value = r.baseline || '';
-  /* 起卦时间框不跟着记录走：它是「下一次起卦」的时间，回看旧卦时若一起改掉，
-     下次起卦会拿旧卦的时刻去排盘。设校准项（经度/真太阳时/换日）照旧同步。 */
-  refreshTimeDefault(true);
-  $('#in-lon').value = state.lon;
-  $('#chk-solar').checked = state.solar;
-  $('#chk-zi23').checked = state.zi23;
+  /* 回看旧卦只还原它的排盘参数，不动「下一次起卦」的时间——那始终取此刻 */
   $('#btn-start').disabled = false;
   /* 记录里的起卦法要同步到按钮高亮与起卦台，否则下次起卦会沿用上一次的界面 */
   $$('.method').forEach(b => b.classList.toggle('on', b.dataset.m === state.method));

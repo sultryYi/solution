@@ -179,7 +179,8 @@ console.log('\n== 4. 术语节按本卦内容裁剪 ==');
   chk('日冲定义区分暗动与日破', /暗动/.test(rcCase.txt) && /日破/.test(rcCase.txt));
 
   /* 边界口径必须一直写明 */
-  chk('总列用神不指定', still.txt.includes('**用神**') && /不指定用神/.test(still.txt));
+  chk('用神条要求 AI 取定并说明理由', still.txt.includes('**用神**') && /取定用神/.test(still.txt));
+  chk('术语节不再出现「不判吉凶」这类限制', !/不判吉凶|不给应期|不指定用神/.test(still.txt));
   chk('总列旬空落点', still.txt.includes('**旬空落点**') && /无所着落/.test(still.txt));
   chk('总列克与冲分开', /不是重复/.test(still.txt));
 }
