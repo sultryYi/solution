@@ -262,7 +262,9 @@ chk('页面标出月破', body.includes('冲·月破'));
 chk('页面明说空亡无着落', body.includes('不起作用'));
 
 const txt = api.copyAllText();
-chk('导出含旬空研判', txt.includes('**旬空研判**'));
+chk('导出含事实速查', txt.includes('**事实速查**'));
+const kongLine = (txt.match(/\*\*旬空\*\*：[^\n]*/) || [''])[0];
+chk('速查里有旬空落点判定', /\*\*旬空\*\*：/.test(txt) && /落于第|当令不空|不见于六爻|当日不空/.test(kongLine), kongLine);
 chk('导出含变爻之间的关系', txt.includes('**变爻之间的关系**'));
 chk('导出含月破写法', txt.includes('克·冲（月破）'));
 chk('导出含巳申合刑', txt.includes('六合 · 巳申相刑'));
